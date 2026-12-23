@@ -1139,15 +1139,6 @@
         </button>
       </div>
       <div id="reportPrintableBody"></div>
-      <div class="btn-stack no-print" style="margin-top:14px;">
-        <button class="btn btn-primary btn-block" id="emailReportBtn" onclick="sendCurrentReportEmail(false)">✉️ إرسال لوحة المهمة (PDF) + التقرير المفصل (hanawy123@gmail.com)</button>
-        <button class="btn btn-navy btn-block" onclick="openDirectMailto()">📧 فتح تطبيق البريد مباشرةً بالتقرير المفصل</button>
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <button class="btn btn-outline btn-sm" onclick="downloadCurrentReportPdf()">⬇️ تنزيل ملف PDF</button>
-          <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة اللوحة</button>
-        </div>
-        <button class="btn btn-outline btn-block btn-sm" id="markSentBtn" onclick="markCurrentReportSent()">✅ تأكيد إتمام الإرسال</button>
-      </div>
     </div>
   </div>
 
@@ -1909,7 +1900,6 @@
         </div>
       `;
 
-      document.getElementById('markSentBtn').style.display = m.sendStatus === 'sent' ? 'none' : 'inline-flex';
       openModal('reportModal');
       await drawRouteCanvas('reportMapCanvas', m);
       try {
@@ -2698,7 +2688,6 @@
           renderHistory();
           const autoBanner = document.getElementById('autoEmailBanner');
           if (autoBanner) autoBanner.classList.remove('visible');
-          document.getElementById('markSentBtn').style.display = 'none';
           toast('تم إرسال/مشاركة ملف لوحة المهمة (PDF) والتقرير المفصل بنجاح', 'success');
           return;
         } catch (err) {
