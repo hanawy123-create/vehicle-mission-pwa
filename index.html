@@ -960,8 +960,11 @@
             <div class="progress-track"><div class="progress-fill" id="missionProgressBar" style="width:0%"></div></div>
           </div>
 
-          <div class="card">
-            <div class="card-title">بيانات المنفّذ</div>
+          <div class="card" id="personnelCard">
+            <div class="card-title">
+              <span>بيانات المنفّذ</span>
+              <span id="personnelStatusBadge" class="badge badge-pending">مطلوب قبل البدء</span>
+            </div>
             <div class="field">
               <label for="pRank">الرتبة</label>
               <input id="pRank" type="text" placeholder="مثال: رقيب / ملازم" />
@@ -981,6 +984,9 @@
             <div class="card-title">
               <span>مراحل المهمة الأربعة</span>
               <span id="gpsBusyTag" style="font-size:12px; color:var(--crimson); display:none;">جارٍ تحديد الموقع...</span>
+            </div>
+            <div id="stagesLockBanner" style="display:none; background:#FFFBEB; border:1.5px solid #F59E0B; color:#92400E; border-radius:12px; padding:10px 12px; font-size:13.5px; font-weight:700; margin-bottom:10px;">
+              🔒 يجب إدخال وحفظ بيانات منفّذ المهمة (الرتبة، الاسم، الرقم التعريفي) أولاً لتفعيل المراحل الأربعة.
             </div>
             <div id="stagesContainer"></div>
           </div>
@@ -1441,6 +1447,16 @@
       toast('تم حفظ البيانات بنجاح', 'success');
     }
 
+    function hasValidPersonnel(m) {
+      return !!(
+        m &&
+        m.personnel &&
+        String(m.personnel.rank || '').trim().length > 0 &&
+        String(m.personnel.fullName || '').trim().length > 0 &&
+        /^\d+$/.test(String(m.personnel.personnelId || '').trim())
+      );
+    }
+
     function renderMission() {
       const m = state.activeMission;
       document.getElementById('missionEmpty').style.display = m ? 'none' : 'block';
@@ -1451,10 +1467,19 @@
         return;
       }
 
+      const personnelReady = hasValidPersonnel(m);
       document.getElementById('activeVehicleTitle').textContent = 'الآلية الحالية: ' + m.vehicleNumber;
       document.getElementById('activeVehicleType').textContent = 'النوع: ' + m.vehicleType + '  •  وقت المسح: ' + formatDateTime(m.scannedAt);
       document.getElementById('activeTrackInfo').textContent = `الأحداث المسجلة: ${m.events.length} / 4  •  نقاط GPS: ${m.trackPoints.length}`;
       document.getElementById('missionProgressBar').style.width = `${(m.events.length / 4) * 100}%`;
+
+      const pBadge = document.getElementById('personnelStatusBadge');
+      if (pBadge) {
+        pBadge.textContent = personnelReady ? '✅ تم الحفظ' : 'مطلوب قبل البدء';
+        pBadge.className = 'badge ' + (personnelReady ? 'badge-done' : 'badge-pending');
+      }
+      const lockBanner = document.getElementById('stagesLockBanner');
+      if (lockBanner) lockBanner.style.display = personnelReady ? 'none' : 'block';
 
       if (m.personnel) {
         if (!document.getElementById('pRank').value) document.getElementById('pRank').value = m.personnel.rank;
@@ -1467,37 +1492,51 @@
       const nextStage = STAGES.find(s => !recordedMap[s.key]);
       const container = document.getElementById('stagesContainer');
       container.innerHTML = '';
+      container.style.opacity = personnelReady ? '1' : '0.68';
 
       for (const stage of STAGES) {
         const rec = recordedMap[stage.key];
         const isNext = nextStage && nextStage.key === stage.key;
+        const isUnlockedNext = isNext && personnelReady;
         const isFinish = stage.key === 'finish';
         const div = document.createElement('div');
-        div.className = 'stage-item' + (rec ? ' done' : isNext ? ' next' : '');
+        div.className = 'stage-item' + (rec ? ' done' : isUnlockedNext ? ' next' : '');
         div.innerHTML = `
           <div class="stage-meta">
-            <div class="stage-name">${rec ? '✅' : isNext ? '📍' : '⚪'} ${stage.label}</div>
+            <div class="stage-name">${rec ? '✅' : isUnlockedNext ? '📍' : (!personnelReady && isNext ? '🔒' : '⚪')} ${stage.label}</div>
             <div class="stage-sub">${
               rec
                 ? `${formatDateTime(rec.recordedAt)} | ${rec.latitude.toFixed(5)}, ${rec.longitude.toFixed(5)} | الدقة ${rec.accuracyMeters.toFixed(0)} م`
-                : isNext
+                : isUnlockedNext
                   ? (isFinish ? 'اضغط لإنهاء المهمة وإرسال لوحة المهمة (PDF) والتقرير المفصل بالبريد مباشرة' : 'اضغط تسجيل لالتقاط الموقع والوقت')
-                  : 'بانتظار إكمال المرحلة السابقة'
+                  : (!personnelReady && isNext)
+                    ? 'مغلق — يرجى إدخال وحفظ بيانات منفّذ المهمة أولاً'
+                    : 'بانتظار إكمال المرحلة السابقة'
             }</div>
           </div>
-          ${isNext ? `<button class="btn btn-primary btn-sm" onclick="promptRecordStage('${stage.key}')">${isFinish ? 'انتهاء وإرسال' : 'تسجيل'}</button>` : ''}
+          ${
+            isNext
+              ? (personnelReady
+                  ? `<button class="btn btn-primary btn-sm" onclick="promptRecordStage('${stage.key}')">${isFinish ? 'انتهاء وإرسال' : 'تسجيل'}</button>`
+                  : `<button class="btn btn-outline btn-sm" disabled style="opacity:0.55; cursor:not-allowed;">🔒 مغلق</button>`)
+              : ''
+          }
         `;
         container.appendChild(div);
       }
 
-      document.getElementById('completeMissionBtn').disabled = m.events.length < 4;
+      document.getElementById('completeMissionBtn').disabled = !personnelReady || m.events.length < 4;
     }
 
     function promptRecordStage(stageKey) {
       const m = state.activeMission;
       if (!m) return;
-      if (!m.personnel) {
-        toast('يرجى حفظ بيانات المنفّذ أولاً', 'error');
+      if (!hasValidPersonnel(m)) {
+        toast('يجب إدخال وحفظ بيانات منفّذ المهمة أولاً قبل البدء في المراحل الأربعة', 'error');
+        const card = document.getElementById('personnelCard');
+        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const firstEmpty = ['pRank', 'pName', 'pId'].map(id => document.getElementById(id)).find(el => el && !el.value.trim());
+        if (firstEmpty) firstEmpty.focus();
         return;
       }
       pendingStageKey = stageKey;
@@ -1676,6 +1715,10 @@
     async function saveStageEvent(stageKey, loc) {
       const m = state.activeMission;
       if (!m) return;
+      if (!hasValidPersonnel(m)) {
+        toast('يجب إدخال وحفظ بيانات منفّذ المهمة أولاً قبل البدء في المراحل الأربعة', 'error');
+        return;
+      }
       const notesEl = document.getElementById('missionNotes');
       if (notesEl) m.notes = notesEl.value.trim();
 
