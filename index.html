@@ -1118,13 +1118,13 @@
         <button class="btn btn-ghost btn-sm" onclick="closeModal('cancelModal')">رجوع</button>
       </div>
       <p style="font-size:13.5px; color:var(--muted); margin-top:0;">
-        يرجى كتابة سبب الإلغاء لتوثيقه في السجل. لا يمكن التراجع بعد الإلغاء.
+        يرجى كتابة سبب الإلغاء لتوثيقه في السجل وإرسال إشعار الإلغاء مباشرة بالبريد إلى <strong>hanawy123@gmail.com</strong>. لا يمكن التراجع بعد الإلغاء.
       </p>
       <div class="field">
         <label for="cancelReasonInput">سبب الإلغاء</label>
         <textarea id="cancelReasonInput" rows="2" placeholder="اكتب سبباً واضحاً..."></textarea>
       </div>
-      <button class="btn btn-danger btn-block" onclick="confirmCancelMission()">تأكيد الإلغاء</button>
+      <button class="btn btn-danger btn-block" onclick="confirmCancelMission()">تأكيد الإلغاء وإرسال الإشعار بالبريد</button>
     </div>
   </div>
 
@@ -1822,6 +1822,54 @@
       }
     }
 
+    function buildCancellationEmailReport(m) {
+      const p = m.personnel;
+      const subject = `MASAR | إشعار إلغاء مهمة - ${m.vehicleNumber} (${m.vehicleType})`;
+      const stagesDone = (m.events || []).map((ev, idx) => {
+        const st = STAGES.find(s => s.key === ev.eventType);
+        return `${idx + 1}) ${st ? st.label : ev.eventType}: ${formatDateTime(ev.recordedAt)}`;
+      });
+
+      const lines = [
+        'السلام عليكم ورحمة الله وبركاته،',
+        '',
+        'نفيدكم بإلغاء مهمة آلية ميدانية عبر تطبيق MASAR، وفيما يلي التفاصيل الموثقة:',
+        '========================================',
+        '【أولاً: بيانات الآلية】',
+        `• رقم الآلية: ${m.vehicleNumber}`,
+        `• نوع الآلية: ${m.vehicleType}`,
+        '• حالة المهمة: ملغاة',
+        '',
+        '【ثانياً: بيانات منفّذ المهمة】',
+        `• الرتبة: ${(p && p.rank) ? p.rank : 'غير مدخلة'}`,
+        `• الاسم: ${(p && p.fullName) ? p.fullName : 'غير مدخل'}`,
+        `• الرقم التعريفي: ${(p && p.personnelId) ? p.personnelId : 'غير مدخل'}`,
+        '',
+        '【ثالثاً: سبب إلغاء المهمة】',
+        `• ${m.cancelReason || 'غير محدد'}`,
+        '',
+        '【رابعاً: الوقت والتاريخ】',
+        `• تاريخ ووقت بدء المهمة (مسح البطاقة): ${formatDateTime(m.scannedAt)}`,
+        `• تاريخ ووقت إلغاء المهمة: ${formatDateTime(m.cancelledAt || new Date().toISOString())}`
+      ];
+
+      if (stagesDone.length) {
+        lines.push('', '【المراحل المسجلة قبل الإلغاء】', ...stagesDone);
+      }
+
+      lines.push(
+        '',
+        '【خامساً: بيانات التوثيق】',
+        `• معرف المهمة (UUID): ${m.id}`,
+        `• البريد المستلم المعتمد: ${FIXED_EMAIL}`,
+        '========================================',
+        'تطبيق MASAR — توثيق مسار تحركات الدوريات والبلاغات',
+        'حقوق التطوير: Hani Al-Qadiri (هاني القديري)'
+      );
+
+      return { subject, body: lines.join('\n') };
+    }
+
     function openCancelModal() {
       document.getElementById('cancelReasonInput').value = '';
       openModal('cancelModal');
@@ -1832,19 +1880,37 @@
       if (reason.length < 3) return toast('يجب كتابة سبب واضح للإلغاء', 'error');
       const m = state.activeMission;
       if (!m) return;
+
+      // Capture personnel info even if typed into inputs before pressing Save
+      if (!m.personnel) {
+        const rank = (document.getElementById('pRank').value || '').trim();
+        const fullName = (document.getElementById('pName').value || '').trim();
+        const personnelId = (document.getElementById('pId').value || '').trim();
+        if (rank || fullName || personnelId) {
+          m.personnel = { rank, fullName, personnelId, savedAt: new Date().toISOString() };
+        }
+      }
+
       m.status = 'cancelled';
       m.cancelReason = reason;
+      m.cancelledAt = new Date().toISOString();
       state.missions.unshift(m);
       state.activeMission = null;
       delete state.kv.lastPersonnel;
       saveState();
+
       document.getElementById('pRank').value = '';
       document.getElementById('pName').value = '';
       document.getElementById('pId').value = '';
       document.getElementById('missionNotes').value = '';
       closeModal('cancelModal');
       renderMission();
-      toast('تم إلغاء المهمة وتوثيق السبب في السجل');
+      toast('تم إلغاء المهمة وجارٍ فتح البريد لإرسال إشعار الإلغاء...', 'success');
+
+      const { subject, body } = buildCancellationEmailReport(m);
+      const mailtoUrl = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.__lastCancelMailtoUrl = mailtoUrl;
+      window.location.href = mailtoUrl;
     }
 
     // --- REPORT MODAL & ROUTE CANVAS ---
