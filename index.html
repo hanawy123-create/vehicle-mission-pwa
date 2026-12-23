@@ -647,14 +647,53 @@
       margin-top: 8px;
     }
 
-    /* Map Canvas */
+    /* Map Canvas & Toolbar */
+    .map-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin: 6px 0 8px;
+    }
+    .map-chip-group {
+      display: inline-flex;
+      gap: 4px;
+      background: #EEF1F6;
+      padding: 3px;
+      border-radius: 10px;
+    }
+    .map-chip {
+      border: none;
+      background: transparent;
+      color: var(--navy);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 9px;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .map-chip.active {
+      background: var(--navy);
+      color: #fff;
+    }
     .map-canvas {
       width: 100%;
-      height: 210px;
+      height: 280px;
       border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #EEF2F7;
+      border: 1.5px solid #CFD8E3;
+      background: #E8EEF5;
       display: block;
+      object-fit: cover;
+    }
+    .map-source-note {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
     }
 
     /* Bottom iOS Tab Bar */
@@ -914,6 +953,30 @@
               <span id="gpsBusyTag" style="font-size:12px; color:var(--crimson); display:none;">جارٍ تحديد الموقع...</span>
             </div>
             <div id="stagesContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>خريطة الشوارع والمعالم الحية</span>
+              <span id="activeMapSourceBadge" class="badge badge-done" style="font-size:11px;">شوارع ومعالم</span>
+            </div>
+            <div class="map-toolbar">
+              <div class="map-chip-group">
+                <button class="map-chip active" data-map-layer="osm" onclick="setMapLayer('osm')">شوارع ومعالم</button>
+                <button class="map-chip" data-map-layer="esri" onclick="setMapLayer('esri')">خريطة Esri</button>
+                <button class="map-chip" data-map-layer="satellite" onclick="setMapLayer('satellite')">قمر صناعي + طرق</button>
+              </div>
+              <div class="map-chip-group">
+                <button class="map-chip" onclick="adjustMapZoom(1)" title="تكبير">＋</button>
+                <button class="map-chip" onclick="adjustMapZoom(-1)" title="تصغير">－</button>
+                <button class="map-chip" onclick="adjustMapZoom(0)" title="توسيط">⌖</button>
+              </div>
+            </div>
+            <canvas id="activeMapCanvas" class="map-canvas" width="900" height="460"></canvas>
+            <div class="map-source-note">
+              <span id="activeMapStatus">تعرض الخريطة الطرقات والمعالم ونقاط المسار المسجلة</span>
+              <span>© OpenStreetMap / Esri</span>
+            </div>
           </div>
 
           <div class="card">
@@ -1372,6 +1435,7 @@
       }
 
       document.getElementById('completeMissionBtn').disabled = m.events.length < 4;
+      drawRouteCanvas('activeMapCanvas', m);
     }
 
     function promptRecordStage(stageKey) {
@@ -1469,6 +1533,20 @@
       renderMission();
       const stage = STAGES.find(s => s.key === stageKey);
       toast('تم حفظ الموقع (' + stage.label + ')', 'success');
+
+      // Update live road route on the active street map in background
+      if (m.events.length >= 2) {
+        const prevEv = m.events[m.events.length - 2];
+        const currEv = m.events[m.events.length - 1];
+        queryOsrmLeg(prevEv, currEv).then((leg) => {
+          if (!state.activeMission || state.activeMission.id !== m.id) return;
+          if (leg && leg.geometry && leg.geometry.length) {
+            m.routeGeometry = [...(m.routeGeometry || []), ...leg.geometry];
+            saveState();
+            drawRouteCanvas('activeMapCanvas', m);
+          }
+        }).catch(() => {});
+      }
     }
 
     async function queryOsrmLeg(a, b) {
@@ -1585,8 +1663,24 @@
           <tr><th>المسافة على الطريق</th><td>${formatDistance(m.totalRoadMeters || metrics.totalStraight)}</td><th>مسافة خط مستقيم</th><td>${formatDistance(metrics.totalStraight)}</td></tr>
         </table>
 
-        <div style="font-weight:700; color:var(--navy); margin:8px 0 4px;">خريطة مسار المركبة من البداية إلى النهاية:</div>
-        <canvas id="reportMapCanvas" class="map-canvas" width="640" height="300"></canvas>
+        <div style="font-weight:700; color:var(--navy); margin:8px 0 4px;">خريطة مسار المركبة (الشوارع والمعالم الفعلية):</div>
+        <div class="map-toolbar no-print">
+          <div class="map-chip-group">
+            <button class="map-chip ${currentMapLayer === 'osm' ? 'active' : ''}" data-map-layer="osm" onclick="setMapLayer('osm')">شوارع ومعالم</button>
+            <button class="map-chip ${currentMapLayer === 'esri' ? 'active' : ''}" data-map-layer="esri" onclick="setMapLayer('esri')">خريطة Esri</button>
+            <button class="map-chip ${currentMapLayer === 'satellite' ? 'active' : ''}" data-map-layer="satellite" onclick="setMapLayer('satellite')">قمر صناعي + طرق</button>
+          </div>
+          <div class="map-chip-group">
+            <button class="map-chip" onclick="adjustMapZoom(1)" title="تكبير">＋</button>
+            <button class="map-chip" onclick="adjustMapZoom(-1)" title="تصغير">－</button>
+            <button class="map-chip" onclick="adjustMapZoom(0)" title="توسيط">⌖</button>
+          </div>
+        </div>
+        <canvas id="reportMapCanvas" class="map-canvas" width="900" height="460"></canvas>
+        <div class="map-source-note">
+          <span id="reportMapSourceText">جارٍ تحميل خريطة الشوارع والمعالم الحية...</span>
+          <span>© OpenStreetMap / Esri</span>
+        </div>
 
         <div style="font-weight:700; color:var(--navy); margin:10px 0 4px;">سجل الأحداث الأربعة وإحداثيات GPS:</div>
         <table class="report-table">
@@ -1620,63 +1714,272 @@
       drawRouteCanvas('reportMapCanvas', m);
     }
 
-    function drawRouteCanvas(canvasId, m) {
+    // --- LIVE STREETS & LANDMARKS MAP ENGINE (Web Mercator OSM / Esri / Hybrid Satellite) ---
+    let currentMapLayer = 'osm';
+    let mapZoomOffset = 0;
+    const tileCache = new Map();
+
+    function setMapLayer(layer) {
+      currentMapLayer = layer;
+      document.querySelectorAll('[data-map-layer]').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.mapLayer === layer);
+      });
+      refreshVisibleMaps();
+    }
+
+    function adjustMapZoom(delta) {
+      mapZoomOffset = delta === 0 ? 0 : Math.max(-3, Math.min(3, mapZoomOffset + delta));
+      refreshVisibleMaps();
+    }
+
+    function refreshVisibleMaps() {
+      if (state.activeMission) drawRouteCanvas('activeMapCanvas', state.activeMission);
+      if (viewingMissionId) {
+        const m = state.missions.find(x => x.id === viewingMissionId);
+        if (m) drawRouteCanvas('reportMapCanvas', m);
+      }
+    }
+
+    function lonToTileX(lon, z) { return ((lon + 180) / 360) * Math.pow(2, z); }
+    function latToTileY(lat, z) {
+      const r = lat * Math.PI / 180;
+      return (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * Math.pow(2, z);
+    }
+
+    function chooseOptimalZoom(minLat, maxLat, minLon, maxLon, W, H) {
+      for (let z = 16; z >= 10; z--) {
+        const dx = Math.abs(lonToTileX(maxLon, z) - lonToTileX(minLon, z)) * 256;
+        const dy = Math.abs(latToTileY(minLat, z) - latToTileY(maxLat, z)) * 256;
+        if (dx <= W * 0.72 && dy <= H * 0.72) return z;
+      }
+      return 10;
+    }
+
+    function loadTileImage(url) {
+      if (tileCache.has(url)) return tileCache.get(url);
+      const promise = new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        const timer = setTimeout(() => resolve(null), 5000);
+        img.onload = () => { clearTimeout(timer); resolve(img); };
+        img.onerror = () => { clearTimeout(timer); resolve(null); };
+        img.src = url;
+      });
+      tileCache.set(url, promise);
+      return promise;
+    }
+
+    function tileUrlsForLayer(layer, z, x, y) {
+      if (layer === 'esri') {
+        return [
+          `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`,
+          `https://tile.openstreetmap.org/${z}/${x}/${y}.png`
+        ];
+      }
+      if (layer === 'satellite') {
+        return [
+          `https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/${z}/${y}/${x}`
+        ];
+      }
+      // Default 'osm': Rich street names, highways, roundabouts, landmarks & POIs
+      return [
+        `https://tile.openstreetmap.org/${z}/${x}/${y}.png`,
+        `https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/${z}/${y}/${x}`
+      ];
+    }
+
+    async function loadBestTile(layer, z, x, y) {
+      const urls = tileUrlsForLayer(layer, z, x, y);
+      for (const u of urls) {
+        const img = await loadTileImage(u);
+        if (img) return img;
+      }
+      return null;
+    }
+
+    async function drawRouteCanvas(canvasId, m) {
       const canvas = document.getElementById(canvasId);
       if (!canvas) return;
       const ctx = canvas.getContext('2d');
       const W = canvas.width, H = canvas.height;
-      ctx.fillStyle = '#F2F5FA';
-      ctx.fillRect(0, 0, W, H);
+      const renderToken = (canvas._renderToken = (canvas._renderToken || 0) + 1);
 
-      // Subtle map grid
-      ctx.strokeStyle = '#DCE3EE';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-      for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-
-      const pts = (m.routeGeometry && m.routeGeometry.length)
+      const routePts = (m.routeGeometry && m.routeGeometry.length)
         ? m.routeGeometry
         : (m.events || []).map(e => [e.latitude, e.longitude]);
-      if (!pts.length) return;
-
-      let minLat = pts[0][0], maxLat = pts[0][0], minLon = pts[0][1], maxLon = pts[0][1];
-      for (const [lat, lon] of pts) {
-        minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
-        minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
-      }
-      const pad = 42;
-      const spanLat = Math.max(maxLat - minLat, 0.002);
-      const spanLon = Math.max(maxLon - minLon, 0.002);
-      const proj = (lat, lon) => [
-        pad + ((lon - minLon) / spanLon) * (W - pad * 2),
-        H - pad - ((lat - minLat) / spanLat) * (H - pad * 2)
+      const allPts = [
+        ...routePts,
+        ...(m.events || []).map(e => [e.latitude, e.longitude]),
+        ...(m.trackPoints || []).map(p => [p.latitude, p.longitude])
       ];
 
-      // Polyline
-      ctx.strokeStyle = '#8C1D2C';
-      ctx.lineWidth = 4;
-      ctx.lineJoin = 'round';
-      ctx.beginPath();
-      pts.forEach(([lat, lon], i) => {
-        const [x, y] = proj(lat, lon);
-        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-      });
-      ctx.stroke();
+      // Default to Manama / Bahrain streets & landmarks when no GPS points recorded yet
+      const hasPoints = allPts.length > 0;
+      let minLat = 26.205, maxLat = 26.240, minLon = 50.560, maxLon = 50.610;
+      if (hasPoints) {
+        minLat = allPts[0][0]; maxLat = allPts[0][0];
+        minLon = allPts[0][1]; maxLon = allPts[0][1];
+        for (const [lat, lon] of allPts) {
+          minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+          minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+        }
+      }
 
-      // Event markers
+      const centerLat = (minLat + maxLat) / 2;
+      const centerLon = (minLon + maxLon) / 2;
+      const baseZoom = hasPoints
+        ? (allPts.length === 1 ? 15 : chooseOptimalZoom(minLat, maxLat, minLon, maxLon, W, H))
+        : 13;
+      const zoom = Math.max(10, Math.min(18, baseZoom + mapZoomOffset));
+      const maxTile = Math.pow(2, zoom);
+
+      const centerX = lonToTileX(centerLon, zoom);
+      const centerY = latToTileY(centerLat, zoom);
+      const halfCols = Math.ceil(W / 512) + 1;
+      const halfRows = Math.ceil(H / 512) + 1;
+      const baseX = Math.floor(centerX);
+      const baseY = Math.floor(centerY);
+
+      const tileJobs = [];
+      for (let dx = -halfCols; dx <= halfCols; dx++) {
+        for (let dy = -halfRows; dy <= halfRows; dy++) {
+          const tx = baseX + dx;
+          const ty = baseY + dy;
+          if (tx < 0 || ty < 0 || tx >= maxTile || ty >= maxTile) continue;
+          const px = Math.round((tx - centerX) * 256 + W / 2);
+          const py = Math.round((ty - centerY) * 256 + H / 2);
+          if (px + 256 < 0 || py + 256 < 0 || px > W || py > H) continue;
+          tileJobs.push({ tx, ty, px, py });
+        }
+      }
+
+      // Draw clean loading canvas first
+      ctx.fillStyle = '#EBF0F6';
+      ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = '#526071';
+      ctx.font = 'bold 16px Amiri, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('جارٍ تحميل خريطة الشوارع والمعالم...', W / 2, H / 2);
+
+      // Fetch base street/satellite tiles + optional road/place labels overlay for satellite
+      const loadedTiles = await Promise.all(
+        tileJobs.map(async (t) => {
+          const baseImg = await loadBestTile(currentMapLayer, zoom, t.tx, t.ty);
+          let labelImg = null;
+          if (currentMapLayer === 'satellite' && baseImg) {
+            labelImg = await loadTileImage(
+              `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/${zoom}/${t.ty}/${t.tx}`
+            );
+            const placeImg = await loadTileImage(
+              `https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/${zoom}/${t.ty}/${t.tx}`
+            );
+            return { ...t, baseImg, labelImg, placeImg };
+          }
+          return { ...t, baseImg, labelImg: null, placeImg: null };
+        })
+      );
+
+      // Abort if a newer render superseded this one
+      if (canvas._renderToken !== renderToken) return;
+
+      ctx.fillStyle = '#EBF0F6';
+      ctx.fillRect(0, 0, W, H);
+
+      let fetchedCount = 0;
+      for (const t of loadedTiles) {
+        if (t.baseImg) {
+          fetchedCount++;
+          ctx.drawImage(t.baseImg, t.px, t.py, 256, 256);
+          if (t.labelImg) ctx.drawImage(t.labelImg, t.px, t.py, 256, 256);
+          if (t.placeImg) ctx.drawImage(t.placeImg, t.px, t.py, 256, 256);
+        }
+      }
+
+      // Fallback grid only if completely offline
+      if (fetchedCount === 0) {
+        ctx.strokeStyle = '#D5DEE9';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < W; x += 48) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+        for (let y = 0; y < H; y += 48) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+      }
+
+      const proj = (lat, lon) => [
+        (lonToTileX(lon, zoom) - centerX) * 256 + W / 2,
+        (latToTileY(lat, zoom) - centerY) * 256 + H / 2
+      ];
+
+      // Draw actual street route polyline with crisp white halo + crimson path
+      if (routePts.length >= 2) {
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 8.5;
+        ctx.beginPath();
+        routePts.forEach(([lat, lon], i) => {
+          const [x, y] = proj(lat, lon);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        ctx.strokeStyle = '#8C1D2C';
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        routePts.forEach(([lat, lon], i) => {
+          const [x, y] = proj(lat, lon);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+
+      // Draw numbered stage pins with crisp shadows and labels
       (m.events || []).forEach((ev, idx) => {
         const st = STAGES.find(s => s.key === ev.eventType);
         const [x, y] = proj(ev.latitude, ev.longitude);
-        ctx.fillStyle = '#fff';
-        ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.save();
+        ctx.shadowColor = 'rgba(14, 23, 43, 0.42)';
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.beginPath(); ctx.arc(x, y, 16, 0, Math.PI * 2); ctx.fill();
+        ctx.restore();
+
         ctx.fillStyle = st ? st.color : '#14213D';
-        ctx.beginPath(); ctx.arc(x, y, 8.5, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 11px sans-serif';
+        ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(String(idx + 1), x, y);
+        ctx.fillText(String(idx + 1), x, y + 0.5);
       });
+
+      // Draw compact Arabic legend pill on bottom-right of map
+      const legendText = '1 خروج  •  2 وصول  •  3 مغادرة  •  4 انتهاء';
+      ctx.save();
+      ctx.font = 'bold 13px Amiri, sans-serif';
+      const tw = ctx.measureText(legendText).width + 24;
+      const lx = W - tw - 12, ly = H - 36;
+      ctx.fillStyle = 'rgba(20, 33, 61, 0.86)';
+      ctx.beginPath();
+      ctx.roundRect(lx, ly, tw, 26, 8);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(legendText, W - 24, ly + 13);
+      ctx.restore();
+
+      const sourceLabel = fetchedCount > 0
+        ? (currentMapLayer === 'satellite'
+            ? 'خريطة قمر صناعي مع الطرقات والمعالم (Esri Hybrid)'
+            : currentMapLayer === 'esri'
+              ? 'خريطة الشوارع والمعالم التفصيلية (Esri Streets)'
+              : 'خريطة الشوارع والمعالم الحية (OpenStreetMap)')
+        : 'رسم مسار احتياطي (دون اتصال بالإنترنت)';
+
+      const reportNote = document.getElementById('reportMapSourceText');
+      if (canvasId === 'reportMapCanvas' && reportNote) reportNote.textContent = sourceLabel;
+      const activeNote = document.getElementById('activeMapStatus');
+      if (canvasId === 'activeMapCanvas' && activeNote) activeNote.textContent = sourceLabel;
     }
 
     function sendCurrentReportEmail() {
