@@ -220,27 +220,306 @@
     }
     .field input:focus, .field textarea:focus { border-color: var(--crimson); }
 
-    /* Empty Hero */
-    .hero-empty {
+    /* Animated Professional Splash Screen */
+    .splash-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: radial-gradient(circle at 50% 36%, #1E335C 0%, #101B33 58%, #091020 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 32px 24px;
       text-align: center;
-      padding: 28px 16px 20px;
+      color: #FFFFFF;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.55s;
     }
-    .hero-empty img {
-      width: 108px;
-      height: 108px;
+    .splash-overlay.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-emblem-stage {
+      position: relative;
+      width: 190px;
+      height: 190px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 24px;
+    }
+    .splash-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 1.5px solid rgba(197, 155, 39, 0.35);
+      animation: splashRingPulse 2.4s ease-in-out infinite;
+    }
+    .splash-ring-inner {
+      position: absolute;
+      inset: 12px;
+      border-radius: 50%;
+      border: 2px solid rgba(197, 155, 39, 0.72);
+      background: radial-gradient(circle, rgba(255, 255, 255, 0.12) 0%, rgba(20, 33, 61, 0.55) 75%);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.45), inset 0 0 24px rgba(197, 155, 39, 0.18);
+      overflow: hidden;
+      animation: splashRingSpin 14s linear infinite;
+    }
+    .splash-ring-inner::after {
+      content: '';
+      position: absolute;
+      inset: -40%;
+      background: linear-gradient(120deg, transparent 38%, rgba(255, 236, 173, 0.28) 50%, transparent 62%);
+      animation: splashSheen 2.6s ease-in-out infinite;
+    }
+    .splash-emblem-img {
+      position: relative;
+      z-index: 2;
+      width: 132px;
+      height: 132px;
       object-fit: contain;
-      margin-bottom: 14px;
-      filter: drop-shadow(0 6px 14px rgba(20, 33, 61, 0.18));
+      filter: drop-shadow(0 10px 22px rgba(0, 0, 0, 0.48));
+      animation: splashEmblemEnter 0.9s cubic-bezier(0.16, 1, 0.3, 1) forwards, splashEmblemFloat 3.2s ease-in-out 0.9s infinite;
     }
-    .hero-empty h2 {
+    .splash-title {
       margin: 0 0 6px;
-      font-size: 22px;
-      color: var(--navy);
+      font-size: 27px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      opacity: 0;
+      transform: translateY(12px);
+      animation: splashTextIn 0.65s ease 0.35s forwards;
     }
-    .hero-empty p {
-      margin: 0 0 20px;
-      font-size: 14.5px;
-      color: var(--muted);
+    .splash-subtitle {
+      margin: 0 0 26px;
+      font-size: 15px;
+      color: rgba(255, 255, 255, 0.78);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: splashTextIn 0.65s ease 0.55s forwards;
+    }
+    .splash-loader {
+      width: 180px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.16);
+      overflow: hidden;
+      opacity: 0;
+      animation: splashTextIn 0.5s ease 0.7s forwards;
+    }
+    .splash-loader-bar {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #C59B27 0%, #F4D576 50%, #C59B27 100%);
+      border-radius: 999px;
+      animation: splashProgress 1.9s cubic-bezier(0.4, 0, 0.2, 1) 0.35s forwards;
+    }
+    .splash-credit {
+      position: absolute;
+      bottom: calc(22px + var(--safe-bottom));
+      font-size: 12px;
+      color: rgba(255, 255, 255, 0.52);
+    }
+
+    @keyframes splashEmblemEnter {
+      0% { opacity: 0; transform: scale(0.62) translateY(18px); }
+      70% { opacity: 1; transform: scale(1.05) translateY(-2px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes splashEmblemFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-6px) scale(1.025); }
+    }
+    @keyframes splashRingPulse {
+      0%, 100% { transform: scale(0.96); opacity: 0.45; }
+      50% { transform: scale(1.07); opacity: 0.9; }
+    }
+    @keyframes splashRingSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes splashSheen {
+      0% { transform: translateX(-120%) rotate(15deg); }
+      55%, 100% { transform: translateX(120%) rotate(15deg); }
+    }
+    @keyframes splashTextIn {
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes splashProgress {
+      to { width: 100%; }
+    }
+
+    /* Professional Inline Auto-Scanner Stage */
+    .scanner-stage-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      overflow: hidden;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 28px rgba(14, 23, 43, 0.09);
+    }
+    .scanner-stage-header {
+      background: linear-gradient(135deg, var(--navy-deep) 0%, var(--navy) 100%);
+      color: #fff;
+      padding: 13px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-bottom: 2px solid var(--gold);
+    }
+    .scanner-stage-title {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 16.5px;
+      font-weight: 700;
+    }
+    .live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #22C55E;
+      box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.24);
+      animation: livePulse 1.6s ease-in-out infinite;
+    }
+    .live-dot.idle {
+      background: var(--gold);
+      box-shadow: 0 0 0 4px rgba(197, 155, 39, 0.24);
+    }
+    @keyframes livePulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.22); opacity: 0.72; }
+    }
+    .scanner-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      min-height: 290px;
+      max-height: 410px;
+      background: #0B1221;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .inline-scanner-video {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+    .scanner-reticle {
+      position: absolute;
+      width: 215px;
+      height: 215px;
+      pointer-events: none;
+      box-shadow: 0 0 0 9999px rgba(9, 16, 32, 0.44);
+      border-radius: 18px;
+    }
+    .scanner-corner {
+      position: absolute;
+      width: 28px;
+      height: 28px;
+      border-color: var(--gold);
+      border-style: solid;
+      border-width: 0;
+    }
+    .sc-tl { top: -2px; left: -2px; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 14px; }
+    .sc-tr { top: -2px; right: -2px; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 14px; }
+    .sc-bl { bottom: -2px; left: -2px; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 14px; }
+    .sc-br { bottom: -2px; right: -2px; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 14px; }
+    .scanner-laser {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      height: 2.5px;
+      background: linear-gradient(90deg, transparent, #EF4444, #F59E0B, #EF4444, transparent);
+      box-shadow: 0 0 12px rgba(239, 68, 68, 0.85);
+      border-radius: 999px;
+      animation: laserSweep 2.1s ease-in-out infinite;
+    }
+    @keyframes laserSweep {
+      0%, 100% { top: 14px; opacity: 0.75; }
+      50% { top: calc(100% - 16px); opacity: 1; }
+    }
+    .scanner-overlay-prompt {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      background: rgba(11, 18, 33, 0.78);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      color: #fff;
+      gap: 12px;
+    }
+    .scanner-overlay-prompt.visible { display: flex; }
+    .scanner-stage-footer {
+      padding: 14px 16px 16px;
+      background: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .scanner-status-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      background: #F4F6FA;
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--navy);
+      text-align: center;
+    }
+    .scanner-status-bar.error {
+      background: #FEF2F2;
+      border-color: #FECACA;
+      color: var(--danger);
+    }
+    .workflow-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+    .wf-step {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 8px;
+      text-align: center;
+      box-shadow: var(--shadow);
+    }
+    .wf-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: rgba(140, 29, 44, 0.1);
+      color: var(--crimson);
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .wf-label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--navy);
+      line-height: 1.35;
     }
     .btn-stack { display: flex; flex-direction: column; gap: 10px; }
 
@@ -471,6 +750,19 @@
   </style>
 </head>
 <body>
+  <!-- ANIMATED PROFESSIONAL SPLASH SCREEN -->
+  <div id="splashOverlay" class="splash-overlay" aria-label="شاشة الترحيب">
+    <div class="splash-emblem-stage">
+      <div class="splash-ring-outer"></div>
+      <div class="splash-ring-inner"></div>
+      <img src="./assets/splash_emblem.png" alt="شعار توثيق مهمات الآليات" class="splash-emblem-img" />
+    </div>
+    <h1 class="splash-title">توثيق مهمات الآليات</h1>
+    <p class="splash-subtitle">توثيق مسار تحركات الدوريات والبلاغات</p>
+    <div class="splash-loader"><div class="splash-loader-bar"></div></div>
+    <div class="splash-credit">الإصدار 1.0.0  •  Hani Al-Qadiri</div>
+  </div>
+
   <div class="app-shell">
     <header class="topbar">
       <div class="topbar-brand">
@@ -486,14 +778,58 @@
     <main class="main-content">
       <!-- TAB 1: MISSION -->
       <section id="tab-mission" class="tab-pane active">
-        <div id="missionEmpty" class="card hero-empty">
-          <img src="./assets/splash_emblem.png" alt="شعار التطبيق" id="heroEmblem" />
-          <h2>توثيق مهمات الآليات</h2>
-          <p>امسح بطاقة QR الخاصة بالآلية لبدء توثيق مراحل المهمة الأربعة وتوليد تقرير لوحة المتابعة الرسمي (PDF).</p>
-          <div class="btn-stack">
-            <button class="btn btn-primary btn-block" onclick="openScannerModal()">📷 مسح بطاقة الآلية (QR)</button>
-            <button class="btn btn-outline btn-block" onclick="openManualVehicleModal()">⌨️ إدخال رقم ونوع الآلية يدوياً</button>
-            <button class="btn btn-ghost btn-block btn-sm" onclick="startDemoMission()">⚡ تجربة سريعة (دورية 12345)</button>
+        <div id="missionEmpty">
+          <div class="scanner-stage-card">
+            <div class="scanner-stage-header">
+              <div class="scanner-stage-title">
+                <span class="live-dot idle" id="scannerLiveDot"></span>
+                <span>مسح بطاقة الآلية (QR)</span>
+              </div>
+              <button class="icon-btn" id="restartCameraBtn" onclick="startInlineScanner(true)">↻ تحديث</button>
+            </div>
+
+            <div class="scanner-viewport">
+              <video id="inlineScannerVideo" class="inline-scanner-video" autoplay playsinline muted></video>
+              <div class="scanner-reticle" aria-hidden="true">
+                <span class="scanner-corner sc-tl"></span>
+                <span class="scanner-corner sc-tr"></span>
+                <span class="scanner-corner sc-bl"></span>
+                <span class="scanner-corner sc-br"></span>
+                <div class="scanner-laser"></div>
+              </div>
+              <div id="scannerOverlayPrompt" class="scanner-overlay-prompt">
+                <div style="font-size:32px;">📷</div>
+                <div id="scannerOverlayText" style="font-size:15px; font-weight:700; max-width:280px;">
+                  اضغط لتفعيل الكاميرا الخلفية وبدء مسح بطاقة الآلية
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="startInlineScanner(true)">تفعيل الكاميرا الآن</button>
+              </div>
+            </div>
+
+            <div class="scanner-stage-footer">
+              <div id="scannerStatusBar" class="scanner-status-bar">
+                وجّه الكاميرا نحو بطاقة QR الخاصة بالآلية لبدء المهمة تلقائياً
+              </div>
+              <label class="btn btn-ghost btn-block btn-sm" style="cursor:pointer;">
+                🖼️ قراءة بطاقة QR من صورة محفوظة
+                <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="decodeQrFromImageFile(this)" />
+              </label>
+            </div>
+          </div>
+
+          <div class="workflow-strip" aria-label="خطوات العمل">
+            <div class="wf-step">
+              <div class="wf-num">1</div>
+              <div class="wf-label">امسح بطاقة QR للآلية</div>
+            </div>
+            <div class="wf-step">
+              <div class="wf-num">2</div>
+              <div class="wf-label">وثّق المراحل الأربع بالـ GPS</div>
+            </div>
+            <div class="wf-step">
+              <div class="wf-num">3</div>
+              <div class="wf-label">تقرير PDF بختم SHA-256</div>
+            </div>
           </div>
         </div>
 
@@ -679,48 +1015,6 @@
     </nav>
   </div>
 
-  <!-- MODAL: QR SCANNER -->
-  <div class="modal-backdrop" id="scannerModal">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3>مسح بطاقة الآلية (QR)</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeScannerModal()">إغلاق</button>
-      </div>
-      <video id="scannerVideo" class="scanner-video" autoplay playsinline muted></video>
-      <p id="scannerHint" style="font-size:13.5px; color:var(--muted); margin:0 0 10px; text-align:center;">
-        وجّه الكاميرا نحو بطاقة QR الخاصة بالآلية.
-      </p>
-      <div class="btn-stack">
-        <label class="btn btn-navy btn-block btn-sm" style="cursor:pointer;">
-          🖼️ قراءة بطاقة QR من صورة / لقطة كاميرا
-          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="decodeQrFromImageFile(this)" />
-        </label>
-        <button class="btn btn-outline btn-block btn-sm" onclick="closeScannerModal(); openManualVehicleModal();">
-          إدخال رقم ونوع الآلية يدوياً بدلاً من الكاميرا
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: MANUAL VEHICLE -->
-  <div class="modal-backdrop" id="manualVehicleModal">
-    <div class="modal-sheet">
-      <div class="modal-header">
-        <h3>إدخال بيانات الآلية</h3>
-        <button class="btn btn-ghost btn-sm" onclick="closeModal('manualVehicleModal')">إغلاق</button>
-      </div>
-      <div class="field">
-        <label for="mvNum">رقم الآلية</label>
-        <input id="mvNum" type="text" placeholder="مثال: 12345" />
-      </div>
-      <div class="field">
-        <label for="mvType">نوع الآلية</label>
-        <input id="mvType" type="text" placeholder="مثال: دورية / شاحنة نقل" />
-      </div>
-      <button class="btn btn-primary btn-block" onclick="submitManualVehicle()">تأكيد وبدء المهمة</button>
-    </div>
-  </div>
-
   <!-- MODAL: CONFIRM STAGE / GPS -->
   <div class="modal-backdrop" id="stageConfirmModal">
     <div class="modal-sheet">
@@ -785,6 +1079,8 @@
     ];
 
     let state = loadState();
+    let activeTab = 'mission';
+    let splashFinished = false;
     let pinUnlocked = false;
     let pendingStageKey = null;
     let viewingMissionId = null;
@@ -818,9 +1114,15 @@
     }
 
     function switchTab(name) {
+      activeTab = name;
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.getElementById('tab-' + name).classList.add('active');
+      if (name === 'mission') {
+        syncInlineScanner();
+      } else {
+        stopInlineScanner();
+      }
       if (name === 'history') renderHistory();
       if (name === 'cards') renderPinGate();
       if (name === 'settings') {
@@ -901,15 +1203,45 @@
       return null;
     }
 
-    // --- SCANNER (Safari iOS/iPadOS compatible via jsQR + photo fallback) ---
-    async function openScannerModal() {
-      openModal('scannerModal');
-      const video = document.getElementById('scannerVideo');
-      const hint = document.getElementById('scannerHint');
-      hint.textContent = 'وجّه الكاميرا نحو بطاقة QR الخاصة بالآلية.';
+    // --- AUTO-STARTING INLINE SCANNER (Safari iOS/iPadOS compatible via jsQR) ---
+    function setScannerStatus(text, isError = false) {
+      const bar = document.getElementById('scannerStatusBar');
+      if (!bar) return;
+      bar.textContent = text;
+      bar.className = 'scanner-status-bar' + (isError ? ' error' : '');
+    }
+
+    function setScannerLiveState(isLive) {
+      const dot = document.getElementById('scannerLiveDot');
+      const prompt = document.getElementById('scannerOverlayPrompt');
+      if (dot) dot.className = 'live-dot' + (isLive ? '' : ' idle');
+      if (prompt && isLive) prompt.classList.remove('visible');
+    }
+
+    function syncInlineScanner() {
+      if (!splashFinished) return;
+      if (activeTab === 'mission' && !state.activeMission) {
+        if (!scannerStream) startInlineScanner(false);
+      } else {
+        stopInlineScanner();
+      }
+    }
+
+    async function startInlineScanner(userInitiated = false) {
+      if (state.activeMission || activeTab !== 'mission') return;
+      stopInlineScanner();
+
+      const video = document.getElementById('inlineScannerVideo');
+      const overlay = document.getElementById('scannerOverlayPrompt');
+      const overlayText = document.getElementById('scannerOverlayText');
+      setScannerStatus('جارٍ تشغيل الكاميرا الخلفية تلقائياً...');
+
       try {
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          hint.textContent = 'الكاميرا الحية غير متاحة هنا؛ استخدم قراءة QR من صورة أو الإدخال اليدوي أدناه.';
+          setScannerLiveState(false);
+          if (overlay) overlay.classList.add('visible');
+          if (overlayText) overlayText.textContent = 'الكاميرا المباشرة غير متاحة في هذا المتصفح — يمكنك اختيار صورة بطاقة QR أدناه.';
+          setScannerStatus('اختر صورة بطاقة QR للآلية من الزر أدناه');
           return;
         }
         scannerStream = await navigator.mediaDevices.getUserMedia({
@@ -918,6 +1250,8 @@
         });
         video.srcObject = scannerStream;
         await video.play().catch(() => {});
+        setScannerLiveState(true);
+        setScannerStatus('الكاميرا نشطة — وجّه نحو بطاقة QR الخاصة بالآلية');
 
         const offCanvas = document.createElement('canvas');
         const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
@@ -942,17 +1276,37 @@
             if (rawValue) {
               const parsed = parseVehicleQr(rawValue);
               if (parsed) {
-                closeScannerModal();
+                if (navigator.vibrate) navigator.vibrate(60);
+                stopInlineScanner();
                 startMission(parsed);
               } else {
-                hint.textContent = 'هذه ليست بطاقة آلية صالحة';
+                setScannerStatus('هذه ليست بطاقة آلية صالحة — تأكد من مسح بطاقة QR المعتمدة', true);
               }
             }
           } catch (_) {}
-        }, 320);
+        }, 300);
       } catch (_) {
-        hint.textContent = 'تعذّر فتح الكاميرا المباشرة (يتطلب رابط HTTPS وإذن الكاميرا). يمكنك اختيار صورة البطاقة أو الإدخال اليدوي أدناه.';
+        setScannerLiveState(false);
+        if (overlay) overlay.classList.add('visible');
+        if (overlayText) {
+          overlayText.textContent = userInitiated
+            ? 'يرجى السماح بإذن الكاميرا من إعدادات Safari ثم الضغط لإعادة المحاولة'
+            : 'اضغط لتفعيل الكاميرا الخلفية وبدء مسح بطاقة الآلية';
+        }
+        setScannerStatus('بانتظار السماح بتشغيل الكاميرا لمسح بطاقة الآلية');
       }
+    }
+
+    function stopInlineScanner() {
+      clearInterval(scannerTimer);
+      scannerTimer = null;
+      if (scannerStream) {
+        scannerStream.getTracks().forEach(t => t.stop());
+        scannerStream = null;
+      }
+      const video = document.getElementById('inlineScannerVideo');
+      if (video) video.srcObject = null;
+      setScannerLiveState(false);
     }
 
     function decodeQrFromImageFile(input) {
@@ -978,7 +1332,7 @@
             toast('هذه ليست بطاقة آلية صالحة', 'error');
             return;
           }
-          closeScannerModal();
+          stopInlineScanner();
           startMission(parsed);
         };
         img.src = reader.result;
@@ -987,47 +1341,12 @@
       input.value = '';
     }
 
-    function closeScannerModal() {
-      clearInterval(scannerTimer);
-      scannerTimer = null;
-      if (scannerStream) {
-        scannerStream.getTracks().forEach(t => t.stop());
-        scannerStream = null;
-      }
-      closeModal('scannerModal');
-    }
-
-    function openManualVehicleModal() {
-      document.getElementById('mvNum').value = '';
-      document.getElementById('mvType').value = '';
-      openModal('manualVehicleModal');
-    }
-
-    function submitManualVehicle() {
-      const num = document.getElementById('mvNum').value.trim();
-      const type = document.getElementById('mvType').value.trim();
-      if (!num || !type) { toast('يرجى إدخال رقم ونوع الآلية', 'error'); return; }
-      closeModal('manualVehicleModal');
-      startMission({
-        rawQr: JSON.stringify({ v: 1, type: 'vehicle_card', vehicle_number: num, vehicle_type: type }),
-        vehicleNumber: num,
-        vehicleType: type
-      });
-    }
-
-    function startDemoMission() {
-      startMission({
-        rawQr: JSON.stringify({ v: 1, type: 'vehicle_card', vehicle_number: '12345', vehicle_type: 'دورية ميدانية' }),
-        vehicleNumber: '12345',
-        vehicleType: 'دورية ميدانية'
-      });
-    }
-
     function startMission(qr) {
       if (state.activeMission) {
         toast('توجد مهمة جارية بالفعل للآلية ' + state.activeMission.vehicleNumber, 'error');
         return;
       }
+      stopInlineScanner();
       state.activeMission = {
         id: genUuid(),
         rawQr: qr.rawQr,
@@ -1073,7 +1392,10 @@
       document.getElementById('missionEmpty').style.display = m ? 'none' : 'block';
       document.getElementById('missionActive').style.display = m ? 'block' : 'none';
       document.getElementById('cancelTopBtn').style.display = m ? 'inline-block' : 'none';
-      if (!m) return;
+      if (!m) {
+        syncInlineScanner();
+        return;
+      }
 
       document.getElementById('activeVehicleTitle').textContent = 'الآلية الحالية: ' + m.vehicleNumber;
       document.getElementById('activeVehicleType').textContent = 'النوع: ' + m.vehicleType + '  •  وقت المسح: ' + formatDateTime(m.scannedAt);
@@ -1640,6 +1962,14 @@
     }
 
     renderMission();
+
+    // Dismiss animated splash and auto-launch QR scanner
+    setTimeout(() => {
+      const splash = document.getElementById('splashOverlay');
+      if (splash) splash.classList.add('hidden');
+      splashFinished = true;
+      syncInlineScanner();
+    }, 2350);
   </script>
 </body>
 </html>
