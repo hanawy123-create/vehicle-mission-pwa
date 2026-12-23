@@ -680,12 +680,12 @@
     }
     .map-canvas {
       width: 100%;
-      height: 280px;
+      aspect-ratio: 900 / 460;
+      height: auto;
       border-radius: 12px;
       border: 1.5px solid #CFD8E3;
       background: #E8EEF5;
       display: block;
-      object-fit: cover;
     }
     .map-source-note {
       font-size: 11.5px;
@@ -1952,20 +1952,20 @@
         ctx.fillText(String(idx + 1), x, y + 0.5);
       });
 
-      // Draw compact Arabic legend pill on bottom-right of map
+      // Draw compact centered Arabic legend pill at bottom of map
       const legendText = '1 خروج  •  2 وصول  •  3 مغادرة  •  4 انتهاء';
       ctx.save();
-      ctx.font = 'bold 13px Amiri, sans-serif';
-      const tw = ctx.measureText(legendText).width + 24;
-      const lx = W - tw - 12, ly = H - 36;
-      ctx.fillStyle = 'rgba(20, 33, 61, 0.86)';
+      ctx.font = 'bold 14px Amiri, sans-serif';
+      const tw = ctx.measureText(legendText).width + 28;
+      const lx = (W - tw) / 2, ly = H - 36;
+      ctx.fillStyle = 'rgba(20, 33, 61, 0.88)';
       ctx.beginPath();
-      ctx.roundRect(lx, ly, tw, 26, 8);
+      ctx.roundRect(lx, ly, tw, 26, 9);
       ctx.fill();
       ctx.fillStyle = '#FFFFFF';
-      ctx.textAlign = 'right';
+      ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(legendText, W - 24, ly + 13);
+      ctx.fillText(legendText, W / 2, ly + 13);
       ctx.restore();
 
       const sourceLabel = fetchedCount > 0
