@@ -815,8 +815,9 @@
 
     /* Printable A4 PDF Report Mode */
     @media print {
+      * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { background: #fff; display: block; }
-      .app-shell, .topbar, .tabbar, .toast, .no-print { display: none !important; }
+      .app-shell, .topbar, .toast, .no-print { display: none !important; }
       #reportModal {
         position: static !important;
         display: block !important;
@@ -829,6 +830,8 @@
         box-shadow: none !important;
         padding: 0 !important;
       }
+      #reportMapCanvas { display: none !important; }
+      #reportMapPrintImg { display: block !important; width: 100% !important; height: auto !important; border-radius: 10px; border: 1.5px solid #CFD8E3; }
     }
   </style>
 </head>
@@ -953,30 +956,6 @@
               <span id="gpsBusyTag" style="font-size:12px; color:var(--crimson); display:none;">جارٍ تحديد الموقع...</span>
             </div>
             <div id="stagesContainer"></div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">
-              <span>خريطة الشوارع والمعالم الحية</span>
-              <span id="activeMapSourceBadge" class="badge badge-done" style="font-size:11px;">شوارع ومعالم</span>
-            </div>
-            <div class="map-toolbar">
-              <div class="map-chip-group">
-                <button class="map-chip active" data-map-layer="osm" onclick="setMapLayer('osm')">شوارع ومعالم</button>
-                <button class="map-chip" data-map-layer="esri" onclick="setMapLayer('esri')">خريطة Esri</button>
-                <button class="map-chip" data-map-layer="satellite" onclick="setMapLayer('satellite')">قمر صناعي + طرق</button>
-              </div>
-              <div class="map-chip-group">
-                <button class="map-chip" onclick="adjustMapZoom(1)" title="تكبير">＋</button>
-                <button class="map-chip" onclick="adjustMapZoom(-1)" title="تصغير">－</button>
-                <button class="map-chip" onclick="adjustMapZoom(0)" title="توسيط">⌖</button>
-              </div>
-            </div>
-            <canvas id="activeMapCanvas" class="map-canvas" width="900" height="460"></canvas>
-            <div class="map-source-note">
-              <span id="activeMapStatus">تعرض الخريطة الطرقات والمعالم ونقاط المسار المسجلة</span>
-              <span>© OpenStreetMap / Esri</span>
-            </div>
           </div>
 
           <div class="card">
@@ -1435,7 +1414,6 @@
       }
 
       document.getElementById('completeMissionBtn').disabled = m.events.length < 4;
-      drawRouteCanvas('activeMapCanvas', m);
     }
 
     function promptRecordStage(stageKey) {
@@ -1533,20 +1511,6 @@
       renderMission();
       const stage = STAGES.find(s => s.key === stageKey);
       toast('تم حفظ الموقع (' + stage.label + ')', 'success');
-
-      // Update live road route on the active street map in background
-      if (m.events.length >= 2) {
-        const prevEv = m.events[m.events.length - 2];
-        const currEv = m.events[m.events.length - 1];
-        queryOsrmLeg(prevEv, currEv).then((leg) => {
-          if (!state.activeMission || state.activeMission.id !== m.id) return;
-          if (leg && leg.geometry && leg.geometry.length) {
-            m.routeGeometry = [...(m.routeGeometry || []), ...leg.geometry];
-            saveState();
-            drawRouteCanvas('activeMapCanvas', m);
-          }
-        }).catch(() => {});
-      }
     }
 
     async function queryOsrmLeg(a, b) {
@@ -1677,6 +1641,7 @@
           </div>
         </div>
         <canvas id="reportMapCanvas" class="map-canvas" width="900" height="460"></canvas>
+        <img id="reportMapPrintImg" alt="خريطة مسار المركبة والشوارع والمعالم" style="display:none; width:100%; border-radius:12px;" />
         <div class="map-source-note">
           <span id="reportMapSourceText">جارٍ تحميل خريطة الشوارع والمعالم الحية...</span>
           <span>© OpenStreetMap / Esri</span>
@@ -1733,7 +1698,6 @@
     }
 
     function refreshVisibleMaps() {
-      if (state.activeMission) drawRouteCanvas('activeMapCanvas', state.activeMission);
       if (viewingMissionId) {
         const m = state.missions.find(x => x.id === viewingMissionId);
         if (m) drawRouteCanvas('reportMapCanvas', m);
@@ -1978,8 +1942,16 @@
 
       const reportNote = document.getElementById('reportMapSourceText');
       if (canvasId === 'reportMapCanvas' && reportNote) reportNote.textContent = sourceLabel;
-      const activeNote = document.getElementById('activeMapStatus');
-      if (canvasId === 'activeMapCanvas' && activeNote) activeNote.textContent = sourceLabel;
+
+      // Mirror canvas to a crisp PNG <img> so iPhone/iPad Safari always prints all streets & landmarks
+      if (canvasId === 'reportMapCanvas') {
+        const printImg = document.getElementById('reportMapPrintImg');
+        if (printImg) {
+          try {
+            printImg.src = canvas.toDataURL('image/png');
+          } catch (_) {}
+        }
+      }
     }
 
     function sendCurrentReportEmail() {
