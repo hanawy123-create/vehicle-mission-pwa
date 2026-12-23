@@ -1043,6 +1043,41 @@
     </div>
   </div>
 
+  <!-- MODAL: LOW ACCURACY CONFIRMATION (iOS PWA safe, replaces window.confirm) -->
+  <div class="modal-backdrop" id="lowAccuracyModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>تنبيه دقة الموقع (GPS)</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('lowAccuracyModal')">إلغاء</button>
+      </div>
+      <p id="lowAccuracyText" style="font-size:14px; color:var(--muted); margin-top:0;"></p>
+      <div class="btn-stack">
+        <button class="btn btn-primary btn-block" onclick="acceptPendingLowAccuracy()">✅ التسجيل بالدقة الحالية</button>
+        <button class="btn btn-outline btn-block btn-sm" onclick="closeModal('lowAccuracyModal'); confirmStageWithRealGps();">↻ إعادة المحاولة لتحسين الدقة</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: GPS PERMISSION / RECOVERY GUIDE FOR iPHONE & iPAD -->
+  <div class="modal-backdrop" id="gpsHelpModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>تعذّر الوصول إلى الموقع (GPS)</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('gpsHelpModal')">إغلاق</button>
+      </div>
+      <p id="gpsHelpReason" style="font-size:14px; color:var(--danger); font-weight:700; margin-top:0;"></p>
+      <div style="background:#F4F6FA; border:1px solid var(--border); border-radius:12px; padding:12px; font-size:13.5px; color:var(--navy); margin-bottom:12px;">
+        <div style="font-weight:700; margin-bottom:6px;">خطوات التفعيل على الآيفون والآيباد:</div>
+        <div>1. افتح <strong>الإعدادات ← الخصوصية والأمن ← خدمات الموقع</strong> وتأكد من تشغيلها.</div>
+        <div>2. من نفس القائمة اختر <strong>مواقع Safari</strong> ← اختر <strong>أثناء استخدام التطبيق</strong> وفعّل <strong>الموقع الدقيق</strong>.</div>
+        <div>3. ارجع هنا واضغط <strong>«إعادة المحاولة الآن»</strong> (أو فعّل الواي فاي على الآيباد).</div>
+      </div>
+      <div class="btn-stack">
+        <button class="btn btn-primary btn-block" onclick="closeModal('gpsHelpModal'); confirmStageWithRealGps();">↻ إعادة المحاولة الآن</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL: CANCEL MISSION -->
   <div class="modal-backdrop" id="cancelModal">
     <div class="modal-sheet">
@@ -1429,37 +1464,165 @@
       openModal('stageConfirmModal');
     }
 
-    async function confirmStageWithRealGps() {
-      closeModal('stageConfirmModal');
-      if (!navigator.geolocation) {
-        toast('المتصفح لا يدعم GPS — استخدم المحاكاة للتجربة', 'error');
-        return;
-      }
-      document.getElementById('gpsBusyTag').style.display = 'inline';
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          document.getElementById('gpsBusyTag').style.display = 'none';
-          const acc = pos.coords.accuracy || 15;
-          let lowAccepted = false;
-          if (acc > 20) {
-            const ok = confirm(`دقة الموقع الحالية هي ${acc.toFixed(1)} متر (أضعف من 20 متراً). هل تريد التسجيل رغم ضعف الدقة؟`);
-            if (!ok) return;
-            lowAccepted = true;
-          }
-          await saveStageEvent(pendingStageKey, {
+    let pendingLowAccuracyLoc = null;
+    let lastKnownGoodLocation = null;
+
+    function captureResilientLocation(onStatus) {
+      return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+          reject({ code: 0, message: 'المتصفح لا يدعم خدمة تحديد الموقع (GPS).' });
+          return;
+        }
+
+        // Tier 1: High-accuracy progressive watchPosition (best for iPhone & outdoor GPS)
+        let bestPos = null;
+        let settled = false;
+        let watchId = null;
+
+        const finishSuccess = (pos) => {
+          if (settled) return;
+          settled = true;
+          if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+          clearTimeout(tier1Timer);
+          const loc = {
             latitude: pos.coords.latitude,
             longitude: pos.coords.longitude,
-            accuracyMeters: acc,
-            lowAccuracyAccepted: lowAccepted,
-            simulated: false
-          });
-        },
-        (err) => {
-          document.getElementById('gpsBusyTag').style.display = 'none';
-          toast('تعذّر التقاط GPS الفعلي (' + err.message + '). يمكنك استخدام خيار المحاكاة للتجربة.', 'error');
-        },
-        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
-      );
+            accuracyMeters: Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 25,
+            timestamp: Date.now()
+          };
+          lastKnownGoodLocation = loc;
+          resolve(loc);
+        };
+
+        const runTier2Fallback = (firstErr) => {
+          if (settled) return;
+          if (watchId !== null) {
+            navigator.geolocation.clearWatch(watchId);
+            watchId = null;
+          }
+          // If permission explicitly denied (code 1), no point retrying Tier 2
+          if (firstErr && firstErr.code === 1) {
+            settled = true;
+            reject(firstErr);
+            return;
+          }
+          // If Tier 1 already captured a usable fix, accept the best one immediately
+          if (bestPos) {
+            finishSuccess(bestPos);
+            return;
+          }
+          if (onStatus) onStatus('جارٍ تحديد الموقع عبر Wi-Fi / الشبكة...');
+
+          // Tier 2: Standard accuracy (critical for Wi-Fi-only iPads & indoor locations)
+          navigator.geolocation.getCurrentPosition(
+            (pos) => finishSuccess(pos),
+            (err2) => {
+              if (settled) return;
+              // Tier 3: Recent cached fix (< 3 minutes) if available
+              if (lastKnownGoodLocation && (Date.now() - lastKnownGoodLocation.timestamp) < 180000) {
+                settled = true;
+                resolve(lastKnownGoodLocation);
+                return;
+              }
+              settled = true;
+              reject(err2 || firstErr);
+            },
+            { enableHighAccuracy: false, timeout: 14000, maximumAge: 120000 }
+          );
+        };
+
+        const tier1Timer = setTimeout(() => {
+          if (bestPos) finishSuccess(bestPos);
+          else runTier2Fallback({ code: 3, message: 'انتهت مهلة GPS عالي الدقة' });
+        }, 8500);
+
+        // Start synchronously inside user click gesture so iOS Safari always shows permission prompt
+        try {
+          watchId = navigator.geolocation.watchPosition(
+            (pos) => {
+              const acc = Number.isFinite(pos.coords.accuracy) ? pos.coords.accuracy : 50;
+              if (!bestPos || acc < (bestPos.coords.accuracy || 9999)) {
+                bestPos = pos;
+              }
+              if (acc <= 35) {
+                finishSuccess(pos);
+              }
+            },
+            (err) => {
+              if (err && err.code === 1) {
+                clearTimeout(tier1Timer);
+                runTier2Fallback(err);
+              } else if (!bestPos) {
+                clearTimeout(tier1Timer);
+                runTier2Fallback(err);
+              }
+            },
+            { enableHighAccuracy: true, timeout: 9000, maximumAge: 15000 }
+          );
+        } catch (e) {
+          clearTimeout(tier1Timer);
+          runTier2Fallback({ code: 2, message: String(e) });
+        }
+      });
+    }
+
+    async function confirmStageWithRealGps() {
+      closeModal('stageConfirmModal');
+      const busyTag = document.getElementById('gpsBusyTag');
+      if (busyTag) {
+        busyTag.textContent = 'جارٍ التقاط إشارة الموقع...';
+        busyTag.style.display = 'inline';
+      }
+
+      try {
+        const loc = await captureResilientLocation((statusTxt) => {
+          if (busyTag) busyTag.textContent = statusTxt;
+        });
+        if (busyTag) busyTag.style.display = 'none';
+
+        // Accept <= 50m smoothly (ideal for iPhone + Wi-Fi iPad); ask via custom modal only if > 50m
+        if (loc.accuracyMeters > 50) {
+          pendingLowAccuracyLoc = loc;
+          document.getElementById('lowAccuracyText').textContent =
+            `دقة الموقع الحالية هي ${loc.accuracyMeters.toFixed(0)} متراً. يمكنك تسجيل الموقع بهذه الدقة الآن أو إعادة المحاولة لتحسين الإشارة.`;
+          openModal('lowAccuracyModal');
+          return;
+        }
+
+        await saveStageEvent(pendingStageKey, {
+          latitude: loc.latitude,
+          longitude: loc.longitude,
+          accuracyMeters: loc.accuracyMeters,
+          lowAccuracyAccepted: loc.accuracyMeters > 20,
+          simulated: false
+        });
+      } catch (err) {
+        if (busyTag) busyTag.style.display = 'none';
+        let reason = 'تعذّر التقاط الموقع حالياً. تأكد من تفعيل خدمات الموقع والواي فاي ثم أعد المحاولة.';
+        if (err && err.code === 1) {
+          reason = 'تم رفض إذن الموقع من Safari أو إعدادات الجهاز.';
+        } else if (err && err.code === 2) {
+          reason = 'الموقع غير متاح حالياً (تأكد من تفعيل خدمات الموقع والواي فاي على الآيباد/الآيفون).';
+        } else if (err && err.code === 3) {
+          reason = 'انتهت مهلة التقاط الإشارة — يرجى المحاولة قرب نافذة أو تفعيل Wi-Fi.';
+        }
+        document.getElementById('gpsHelpReason').textContent = reason;
+        openModal('gpsHelpModal');
+      }
+    }
+
+    async function acceptPendingLowAccuracy() {
+      closeModal('lowAccuracyModal');
+      if (!pendingLowAccuracyLoc || !pendingStageKey) return;
+      const loc = pendingLowAccuracyLoc;
+      pendingLowAccuracyLoc = null;
+      await saveStageEvent(pendingStageKey, {
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracyMeters: loc.accuracyMeters,
+        lowAccuracyAccepted: true,
+        simulated: false
+      });
     }
 
     async function confirmStageWithSimulatedGps() {
