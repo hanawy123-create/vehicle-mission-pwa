@@ -1064,7 +1064,6 @@
       </p>
       <div class="btn-stack">
         <button class="btn btn-primary btn-block" onclick="confirmStageWithRealGps()">📍 التقاط موقع GPS الفعلي والتسجيل</button>
-        <button class="btn btn-ghost btn-block btn-sm" onclick="confirmStageWithSimulatedGps()">🧪 محاكاة موقع GPS في البحرين (للتجربة)</button>
       </div>
     </div>
   </div>
@@ -1148,10 +1147,10 @@
     const FIXED_EMAIL = 'hanawy123@gmail.com';
     const STORAGE_KEY = 'vm_app_state_v1';
     const STAGES = [
-      { key: 'depart', label: 'الخروج للمهمة', color: '#1B7F4B', simCoord: [26.2285, 50.5860] },
-      { key: 'arrive', label: 'الوصول للمهمة', color: '#14213D', simCoord: [26.1742, 50.5477] },
-      { key: 'leave',  label: 'الخروج من المهمة', color: '#C26A09', simCoord: [26.1746, 50.5482] },
-      { key: 'finish', label: 'الانتهاء من المهمة', color: '#8C1D2C', simCoord: [26.2281, 50.5855] }
+      { key: 'depart', label: 'الخروج للمهمة', color: '#1B7F4B' },
+      { key: 'arrive', label: 'الوصول للمهمة', color: '#14213D' },
+      { key: 'leave',  label: 'الخروج من المهمة', color: '#C26A09' },
+      { key: 'finish', label: 'الانتهاء من المهمة', color: '#8C1D2C' }
     ];
 
     let state = loadState();
@@ -1167,7 +1166,13 @@
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) return JSON.parse(raw);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.kv && 'lastPersonnel' in parsed.kv) {
+            delete parsed.kv.lastPersonnel;
+          }
+          return parsed;
+        }
       } catch (_) {}
       return {
         activeMission: null,
@@ -1390,6 +1395,7 @@
         return;
       }
       stopInlineScanner();
+      delete state.kv.lastPersonnel;
       state.activeMission = {
         id: genUuid(),
         rawQr: qr.rawQr,
@@ -1399,7 +1405,7 @@
         status: 'IN_PROGRESS',
         sendStatus: 'pending',
         notes: '',
-        personnel: state.kv.lastPersonnel || null,
+        personnel: null,
         events: [],
         trackPoints: [],
         finalHash: null,
@@ -1408,6 +1414,10 @@
         totalRoadMeters: null,
         routeGeometry: []
       };
+      document.getElementById('pRank').value = '';
+      document.getElementById('pName').value = '';
+      document.getElementById('pId').value = '';
+      document.getElementById('missionNotes').value = '';
       saveState();
       renderMission();
       switchTab('mission');
@@ -1424,7 +1434,7 @@
       if (!fullName) return toast('يرجى إدخال الاسم', 'error');
       if (!/^\d+$/.test(personnelId)) return toast('الرقم التعريفي يجب أن يحتوي على أرقام فقط', 'error');
       m.personnel = { rank, fullName, personnelId, savedAt: new Date().toISOString() };
-      state.kv.lastPersonnel = m.personnel;
+      delete state.kv.lastPersonnel;
       saveState();
       renderMission();
       toast('تم حفظ البيانات بنجاح', 'success');
@@ -1662,19 +1672,6 @@
       });
     }
 
-    async function confirmStageWithSimulatedGps() {
-      closeModal('stageConfirmModal');
-      const stage = STAGES.find(s => s.key === pendingStageKey);
-      const jitter = () => (Math.random() - 0.5) * 0.0012;
-      await saveStageEvent(pendingStageKey, {
-        latitude: stage.simCoord[0] + jitter(),
-        longitude: stage.simCoord[1] + jitter(),
-        accuracyMeters: 6.4,
-        lowAccuracyAccepted: false,
-        simulated: true
-      });
-    }
-
     async function saveStageEvent(stageKey, loc) {
       const m = state.activeMission;
       if (!m) return;
@@ -1766,6 +1763,7 @@
 
       state.missions.unshift(m);
       state.activeMission = null;
+      delete state.kv.lastPersonnel;
       saveState();
 
       document.getElementById('pRank').value = '';
@@ -1794,7 +1792,12 @@
       m.cancelReason = reason;
       state.missions.unshift(m);
       state.activeMission = null;
+      delete state.kv.lastPersonnel;
       saveState();
+      document.getElementById('pRank').value = '';
+      document.getElementById('pName').value = '';
+      document.getElementById('pId').value = '';
+      document.getElementById('missionNotes').value = '';
       closeModal('cancelModal');
       renderMission();
       toast('تم إلغاء المهمة وتوثيق السبب في السجل');
