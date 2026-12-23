@@ -839,7 +839,8 @@
     }
     .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; word-break: break-all; }
 
-    /* Printable A4 PDF Report Mode */
+    /* Printable A4 Landscape PDF Report Mode */
+    @page { size: A4 landscape; margin: 10mm; }
     @media print {
       * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
       body { background: #fff; display: block; }
@@ -2291,309 +2292,496 @@
       }
       const emblem = await loadEmblemImage();
 
-      const W = 1240, H = 1754; // A4 @ 150 DPI
-      const M = 48;
-      const CW = W - M * 2; // 1144
-      const RX = W - M;     // 1192
-      const LX = M;         // 48
+      const W = 1754, H = 1240; // A4 Landscape @ 150 DPI (297mm x 210mm, single page)
+      const M = 40;
+      const CW = W - M * 2; // 1674
+      const LX = M;         // 40
+      const RX = W - M;     // 1714
 
       const c = document.createElement('canvas');
       c.width = W;
       c.height = H;
       const ctx = c.getContext('2d');
 
-      // White page background
-      ctx.fillStyle = '#FFFFFF';
+      // Subtle off-white executive canvas background
+      ctx.fillStyle = '#F7F9FC';
       ctx.fillRect(0, 0, W, H);
 
       const p = m.personnel;
       const statusLabel = m.status === 'completed' ? 'مكتملة' : m.status === 'cancelled' ? 'ملغاة' : 'جارية';
+      const statusColor = m.status === 'completed' ? '#1B7F4B' : '#8C1D2C';
+      const roadDist = formatDistance(m.totalRoadMeters || metrics.totalStraight);
+      const straightDist = formatDistance(metrics.totalStraight);
+      const outDist = formatDistance(m.outboundRoadMeters || metrics.outboundStraight);
+      const retDist = formatDistance(m.returnRoadMeters || metrics.returnStraight);
 
-      // --- 1. OFFICIAL HEADER BANNER ---
+      // Helper: draw clean elevated card
+      const drawCard = (x, y, w, h, radius = 14, borderColor = '#D5DEE9', fillColor = '#FFFFFF') => {
+        ctx.save();
+        ctx.shadowColor = 'rgba(14, 23, 43, 0.06)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = fillColor;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, radius);
+        ctx.fill();
+        ctx.restore();
+        ctx.save();
+        ctx.strokeStyle = borderColor;
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, h, radius);
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      // --- 1. OFFICIAL LANDSCAPE HEADER BANNER (y=32..146, h=114) ---
       ctx.save();
-      ctx.fillStyle = '#14213D';
+      const hdrGrad = ctx.createLinearGradient(LX, 32, RX, 146);
+      hdrGrad.addColorStop(0, '#0E172B');
+      hdrGrad.addColorStop(1, '#1A2D52');
+      ctx.fillStyle = hdrGrad;
       ctx.beginPath();
-      ctx.roundRect(LX, 38, CW, 148, 16);
+      ctx.roundRect(LX, 32, CW, 114, 16);
       ctx.fill();
-      // Gold accent strip at bottom of header
-      ctx.fillStyle = '#C59B27';
-      ctx.fillRect(LX + 10, 180, CW - 20, 6);
 
+      // Gold accent bottom trim
+      ctx.fillStyle = '#C59B27';
+      ctx.fillRect(LX + 12, 140, CW - 24, 6);
+
+      // Emblem on top-right (RTL primary identity)
       if (emblem) {
         ctx.fillStyle = 'rgba(255,255,255,0.10)';
+        ctx.strokeStyle = 'rgba(197, 155, 39, 0.65)';
+        ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.roundRect(LX + 24, 58, 108, 108, 18);
+        ctx.roundRect(RX - 108, 45, 84, 84, 16);
         ctx.fill();
-        ctx.drawImage(emblem, LX + 32, 66, 92, 92);
+        ctx.stroke();
+        ctx.drawImage(emblem, RX - 100, 53, 68, 68);
       }
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 34px Amiri, sans-serif';
-      ctx.fillText(`MASAR — لوحة متابعة وتوثيق المهمة`, RX - 28, 56);
+      ctx.font = 'bold 32px Amiri, sans-serif';
+      ctx.fillText('MASAR — لوحة متابعة وتوثيق المهمة', RX - 126, 46);
 
       ctx.fillStyle = '#DCE4F0';
-      ctx.font = '20px Amiri, sans-serif';
-      ctx.fillText(`توثيق رسمي ميداني لحركة الدوريات والبلاغات  |  رقم الآلية: ${m.vehicleNumber}`, RX - 28, 104);
+      ctx.font = '19px Amiri, sans-serif';
+      ctx.fillText(`توثيق رسمي ميداني لحركة الدوريات والبلاغات  •  رقم الآلية: ${m.vehicleNumber} (${m.vehicleType})`, RX - 126, 92);
 
-      ctx.fillStyle = '#FDE68A';
+      // Left-side status pill + recipient + timestamp
+      ctx.fillStyle = statusColor;
+      ctx.beginPath();
+      ctx.roundRect(LX + 22, 46, 152, 34, 17);
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
       ctx.font = 'bold 17px Amiri, sans-serif';
-      ctx.fillText(`الحالة: ${statusLabel}  •  البريد المستلم المعتمد: ${FIXED_EMAIL}`, RX - 28, 140);
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(`الحالة: ${statusLabel}`, LX + 22 + 76, 63);
+
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(`To: ${FIXED_EMAIL}`, LX + 22, 90);
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '13.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(`Generated: ${new Date().toISOString().replace('T', ' ').slice(0, 19)} UTC`, LX + 22, 114);
       ctx.restore();
 
-      // --- 2. TWO-COLUMN EXECUTIVE SUMMARY CARDS ---
-      const cardY = 204, cardH = 258, cardGap = 20, cardW = (CW - cardGap) / 2; // 562 each
-      const drawKvCard = (x, title, rows) => {
-        ctx.save();
-        ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = '#D5DEE9';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(x, cardY, cardW, cardH, 14);
-        ctx.fill();
-        ctx.stroke();
+      // --- 2. FOUR EXECUTIVE KPI CARDS (y=162..260, h=98) ---
+      const kpiY = 162, kpiH = 98, kpiGap = 16;
+      const kpiW = (CW - kpiGap * 3) / 4; // 406.5
+      const kpiItems = [
+        {
+          title: 'المدة الكلية للمهمة',
+          value: formatDurationMs(metrics.totalDuration),
+          sub: `الذهاب: ${formatDurationMs(metrics.outboundDuration)}  •  البقاء: ${formatDurationMs(metrics.stayDuration)}`,
+          accent: '#8C1D2C'
+        },
+        {
+          title: 'إجمالي المسافة على الطريق',
+          value: roadDist,
+          sub: `مسافة خط مستقيم: ${straightDist}`,
+          accent: '#14213D'
+        },
+        {
+          title: 'بيانات الآلية',
+          value: m.vehicleNumber,
+          sub: `النوع: ${m.vehicleType}`,
+          accent: '#C59B27'
+        },
+        {
+          title: 'منفّذ المهمة',
+          value: p ? `${p.rank} / ${p.fullName}` : 'غير متوفر',
+          sub: `الرقم التعريفي: ${p ? p.personnelId : '—'}  •  نقاط GPS: ${(m.trackPoints || []).length}`,
+          accent: '#1B7F4B'
+        }
+      ];
 
-        // Card header strip
-        ctx.fillStyle = '#EEF2F8';
+      // Draw KPI cards Right-to-Left (index 0 at far right)
+      kpiItems.forEach((item, idx) => {
+        const kx = RX - (idx + 1) * kpiW - idx * kpiGap;
+        drawCard(kx, kpiY, kpiW, kpiH, 12, '#D5DEE9', '#FFFFFF');
+        ctx.save();
+        // Top colored accent strip
+        ctx.fillStyle = item.accent;
         ctx.beginPath();
-        ctx.roundRect(x + 1, cardY + 1, cardW - 2, 42, [13, 13, 0, 0]);
+        ctx.roundRect(kx + 1, kpiY + 1, kpiW - 2, 6, [11, 11, 0, 0]);
         ctx.fill();
-        ctx.strokeStyle = '#D5DEE9';
-        ctx.beginPath();
-        ctx.moveTo(x, cardY + 43);
-        ctx.lineTo(x + cardW, cardY + 43);
-        ctx.stroke();
 
         ctx.direction = 'rtl';
         ctx.textAlign = 'right';
-        ctx.textBaseline = 'middle';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#526071';
+        ctx.font = 'bold 15.5px Amiri, sans-serif';
+        ctx.fillText(item.title, kx + kpiW - 16, kpiY + 14);
+
         ctx.fillStyle = '#14213D';
-        ctx.font = 'bold 20px Amiri, sans-serif';
-        ctx.fillText(title, x + cardW - 18, cardY + 23);
+        ctx.font = 'bold 23px Amiri, sans-serif';
+        const valLines = wrapCanvasText(ctx, item.value, kpiW - 32, 1);
+        ctx.fillText(valLines[0], kx + kpiW - 16, kpiY + 37);
 
-        rows.forEach(([k, v], idx) => {
-          const ry = cardY + 64 + idx * 38;
-          if (idx > 0) {
-            ctx.strokeStyle = '#EEF2F7';
-            ctx.lineWidth = 1;
-            ctx.beginPath();
-            ctx.moveTo(x + 14, ry - 18);
-            ctx.lineTo(x + cardW - 14, ry - 18);
-            ctx.stroke();
-          }
-          ctx.direction = 'rtl';
-          ctx.textAlign = 'right';
-          ctx.fillStyle = '#526071';
-          ctx.font = 'bold 17px Amiri, sans-serif';
-          ctx.fillText(k, x + cardW - 18, ry);
-
-          ctx.textAlign = 'left';
-          ctx.fillStyle = '#111827';
-          ctx.font = 'bold 17px Amiri, sans-serif';
-          ctx.fillText(String(v), x + 18, ry);
-        });
+        ctx.fillStyle = '#64748B';
+        ctx.font = '14.5px Amiri, sans-serif';
+        const subLines = wrapCanvasText(ctx, item.sub, kpiW - 32, 1);
+        ctx.fillText(subLines[0], kx + kpiW - 16, kpiY + 71);
         ctx.restore();
-      };
+      });
 
-      drawKvCard(LX + cardW + cardGap, 'بيانات الآلية والمنفّذ', [
-        ['رقم الآلية', m.vehicleNumber],
-        ['نوع الآلية', m.vehicleType],
-        ['المنفّذ', p ? `${p.rank} / ${p.fullName}` : 'غير متوفر'],
-        ['الرقم التعريفي', p ? p.personnelId : 'غير متوفر'],
-        ['وقت مسح البطاقة', formatDateTime(m.scannedAt)]
-      ]);
+      // --- 3. MAIN SPLIT WORKSPACE (y=276..1046) ---
+      const colGap = 22;
+      const leftW = 900;               // x=40..940 (Hero Map + Metrics Matrix)
+      const rightW = CW - leftW - colGap; // 752 (x=962..1714: 4-Stage GPS + Notes)
+      const leftX = LX;
+      const rightX = LX + leftW + colGap;
 
-      drawKvCard(LX, 'مؤشرات الزمن والمسافة', [
-        ['المدة الكلية للمهمة', formatDurationMs(metrics.totalDuration)],
-        ['مدة الذهاب / البقاء', `${formatDurationMs(metrics.outboundDuration)}  |  ${formatDurationMs(metrics.stayDuration)}`],
-        ['مدة العودة', formatDurationMs(metrics.returnDuration)],
-        ['المسافة على الطريق', formatDistance(m.totalRoadMeters || metrics.totalStraight)],
-        ['مسافة خط مستقيم', formatDistance(metrics.totalStraight)]
-      ]);
+      const topRowY = 276, topRowH = 536;    // ends y=812
+      const botRowY = 828, botRowH = 216;    // ends y=1044
 
-      // --- 3. STREETS & LANDMARKS ROUTE MAP ---
+      // --- 3A. LEFT TOP: HERO STREETS & LANDMARKS ROUTE MAP CARD ---
+      drawCard(leftX, topRowY, leftW, topRowH, 14, '#C7D2E0', '#FFFFFF');
       ctx.save();
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = '#14213D';
-      ctx.font = 'bold 22px Amiri, sans-serif';
-      ctx.fillText('خريطة مسار المركبة (الشوارع والمعالم الفعلية)', RX, 480);
-
-      const mapBoxY = 514, mapBoxH = 582;
-      ctx.fillStyle = '#EBF0F6';
-      ctx.strokeStyle = '#C7D2E0';
-      ctx.lineWidth = 2;
+      ctx.fillStyle = '#EEF2F8';
       ctx.beginPath();
-      ctx.roundRect(LX, mapBoxY, CW, mapBoxH, 14);
+      ctx.roundRect(leftX + 1, topRowY + 1, leftW - 2, 44, [13, 13, 0, 0]);
       ctx.fill();
+      ctx.strokeStyle = '#D5DEE9';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(leftX, topRowY + 45);
+      ctx.lineTo(leftX + leftW, topRowY + 45);
       ctx.stroke();
 
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#14213D';
+      ctx.font = 'bold 19px Amiri, sans-serif';
+      ctx.fillText('خريطة مسار المركبة (الشوارع والمعالم الفعلية)', leftX + leftW - 16, topRowY + 23);
+
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#526071';
+      ctx.font = '600 13.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText('OpenStreetMap / Esri', leftX + 16, topRowY + 23);
+
+      // Edge-to-edge map container (880x450 matches 900:460 exact ratio!)
+      const mapPadX = 10, mapX = leftX + mapPadX, mapY = topRowY + 52;
+      const mapW = leftW - mapPadX * 2, mapH = 450;
       const mapCanvas = document.getElementById('reportMapCanvas');
       if (mapCanvas && mapCanvas.width > 0 && mapCanvas.height > 0) {
         ctx.save();
         ctx.beginPath();
-        ctx.roundRect(LX + 2, mapBoxY + 2, CW - 4, mapBoxH - 4, 12);
+        ctx.roundRect(mapX, mapY, mapW, mapH, 10);
         ctx.clip();
-        ctx.drawImage(mapCanvas, LX + 2, mapBoxY + 2, CW - 4, mapBoxH - 4);
+        ctx.drawImage(mapCanvas, mapX, mapY, mapW, mapH);
         ctx.restore();
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(mapX, mapY, mapW, mapH, 10);
+        ctx.stroke();
       }
 
       const mapNoteEl = document.getElementById('reportMapSourceText');
-      const mapNoteTxt = mapNoteEl ? mapNoteEl.textContent : 'خريطة الشوارع والمعالم الحية';
-      ctx.font = '15px Amiri, sans-serif';
-      ctx.fillStyle = '#526071';
-      ctx.textAlign = 'right';
-      ctx.fillText(mapNoteTxt, RX, mapBoxY + mapBoxH + 6);
-      ctx.direction = 'ltr';
-      ctx.textAlign = 'left';
-      ctx.fillText('© OpenStreetMap / Esri', LX, mapBoxY + mapBoxH + 6);
-      ctx.restore();
-
-      // --- 4. FOUR-STAGE GPS EVENTS TABLE ---
-      const tblTitleY = 1126;
-      ctx.save();
+      const mapNoteTxt = mapNoteEl ? mapNoteEl.textContent : 'خريطة الشوارع والمعالم الحية (OpenStreetMap)';
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.textBaseline = 'top';
-      ctx.fillStyle = '#14213D';
-      ctx.font = 'bold 22px Amiri, sans-serif';
-      ctx.fillText('سجل المراحل الأربعة وإحداثيات الموقع (GPS)', RX, tblTitleY);
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#526071';
+      ctx.font = '14.5px Amiri, sans-serif';
+      ctx.fillText(mapNoteTxt, leftX + leftW - 16, topRowY + topRowH - 17);
+      ctx.restore();
 
-      const tblY = 1160, headerH = 44, rowH = 45;
-      const cols = [
-        { label: 'المرحلة', xRight: RX, w: 250, align: 'right' },
-        { label: 'التاريخ والوقت', xRight: RX - 250, w: 330, align: 'right' },
-        { label: 'الإحداثيات (GPS)', xRight: RX - 580, w: 394, align: 'center', mono: true },
-        { label: 'الدقة', xRight: RX - 974, w: 170, align: 'center' }
+      // --- 3B. LEFT BOTTOM: 6-TILE DURATIONS & DISTANCES MATRIX ---
+      drawCard(leftX, botRowY, leftW, botRowH, 14, '#D5DEE9', '#FFFFFF');
+      ctx.save();
+      ctx.fillStyle = '#EEF2F8';
+      ctx.beginPath();
+      ctx.roundRect(leftX + 1, botRowY + 1, leftW - 2, 40, [13, 13, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = '#D5DEE9';
+      ctx.beginPath();
+      ctx.moveTo(leftX, botRowY + 41);
+      ctx.lineTo(leftX + leftW, botRowY + 41);
+      ctx.stroke();
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#14213D';
+      ctx.font = 'bold 18.5px Amiri, sans-serif';
+      ctx.fillText('تفاصيل المدد الزمنية والمسافات المقطوعة', leftX + leftW - 16, botRowY + 21);
+
+      const matrixTiles = [
+        ['مدة الذهاب (خروج ← وصول)', formatDurationMs(metrics.outboundDuration), '#1B7F4B'],
+        ['مدة البقاء بالموقع (وصول ← مغادرة)', formatDurationMs(metrics.stayDuration), '#14213D'],
+        ['مدة العودة (مغادرة ← انتهاء)', formatDurationMs(metrics.returnDuration), '#C26A09'],
+        ['مسافة الذهاب (على الطريق)', outDist, '#14213D'],
+        ['مسافة العودة (على الطريق)', retDist, '#8C1D2C'],
+        ['إجمالي المسافة (خط مستقيم)', straightDist, '#526071']
       ];
 
-      ctx.fillStyle = '#14213D';
-      ctx.beginPath();
-      ctx.roundRect(LX, tblY, CW, headerH, [10, 10, 0, 0]);
-      ctx.fill();
+      const tileCols = 3, tileGapX = 12, tileGapY = 12, tilePad = 14;
+      const tileW = (leftW - tilePad * 2 - tileGapX * 2) / tileCols; // 282.6
+      const tileH = 70;
+      matrixTiles.forEach(([lbl, val, clr], idx) => {
+        const row = Math.floor(idx / tileCols);
+        const colRtl = idx % tileCols; // 0 = right, 1 = mid, 2 = left
+        const tx = leftX + leftW - tilePad - (colRtl + 1) * tileW - colRtl * tileGapX;
+        const ty = botRowY + 52 + row * (tileH + tileGapY);
 
-      ctx.fillStyle = '#FFFFFF';
-      ctx.font = 'bold 18px Amiri, sans-serif';
-      ctx.textBaseline = 'middle';
-      cols.forEach(col => {
+        ctx.fillStyle = '#F8FAFC';
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(tx, ty, tileW, tileH, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        // Subtle right accent bar
+        ctx.fillStyle = clr;
+        ctx.beginPath();
+        ctx.roundRect(tx + tileW - 5, ty + 10, 4, tileH - 20, 2);
+        ctx.fill();
+
         ctx.direction = 'rtl';
-        if (col.align === 'center') {
-          ctx.textAlign = 'center';
-          ctx.fillText(col.label, col.xRight - col.w / 2, tblY + headerH / 2);
-        } else {
-          ctx.textAlign = 'right';
-          ctx.fillText(col.label, col.xRight - 14, tblY + headerH / 2);
-        }
-      });
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'top';
+        ctx.fillStyle = '#526071';
+        ctx.font = 'bold 14.5px Amiri, sans-serif';
+        ctx.fillText(lbl, tx + tileW - 16, ty + 11);
 
-      const eventsByType = Object.fromEntries((m.events || []).map(ev => [ev.eventType, ev]));
-      STAGES.forEach((st, idx) => {
-        const ev = eventsByType[st.key];
-        const ry = tblY + headerH + idx * rowH;
-        ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
-        ctx.fillRect(LX, ry, CW, rowH);
-        ctx.strokeStyle = '#DCE3EC';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(LX, ry, CW, rowH);
-
-        const cells = [
-          `${idx + 1}. ${st.label}`,
-          ev ? formatDateTime(ev.recordedAt) : 'غير مسجل',
-          ev ? `${ev.latitude.toFixed(6)}, ${ev.longitude.toFixed(6)}` : '—',
-          ev ? `${ev.accuracyMeters.toFixed(1)} متر` : '—'
-        ];
-
-        cols.forEach((col, cIdx) => {
-          ctx.fillStyle = cIdx === 0 ? '#14213D' : '#1F2937';
-          if (col.mono) {
-            ctx.direction = 'ltr';
-            ctx.font = '600 16px ui-monospace, SFMono-Regular, Menlo, monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(cells[cIdx], col.xRight - col.w / 2, ry + rowH / 2);
-          } else {
-            ctx.direction = 'rtl';
-            ctx.font = cIdx === 0 ? 'bold 17px Amiri, sans-serif' : '17px Amiri, sans-serif';
-            if (col.align === 'center') {
-              ctx.textAlign = 'center';
-              ctx.fillText(cells[cIdx], col.xRight - col.w / 2, ry + rowH / 2);
-            } else {
-              ctx.textAlign = 'right';
-              ctx.fillText(cells[cIdx], col.xRight - 14, ry + rowH / 2);
-            }
-          }
-        });
+        ctx.fillStyle = '#111827';
+        ctx.font = 'bold 20px Amiri, sans-serif';
+        ctx.fillText(val, tx + tileW - 16, ty + 35);
       });
       ctx.restore();
 
-      // --- 5. NOTES BOX ---
-      const notesY = tblY + headerH + STAGES.length * rowH + 18; // ~1392
-      const notesH = 92;
+      // --- 3C. RIGHT TOP: 4-STAGE GPS EVENTS LOG CARD ---
+      drawCard(rightX, topRowY, rightW, topRowH, 14, '#D5DEE9', '#FFFFFF');
       ctx.save();
-      ctx.fillStyle = '#FBFBFD';
-      ctx.strokeStyle = '#D5DEE9';
-      ctx.lineWidth = 1.5;
+      ctx.fillStyle = '#14213D';
       ctx.beginPath();
-      ctx.roundRect(LX, notesY, CW, notesH, 12);
+      ctx.roundRect(rightX + 1, topRowY + 1, rightW - 2, 44, [13, 13, 0, 0]);
       ctx.fill();
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 19px Amiri, sans-serif';
+      ctx.fillText('سجل المراحل الأربعة وإحداثيات الموقع (GPS)', rightX + rightW - 16, topRowY + 23);
+
+      // Column headers
+      const colHdrY = topRowY + 45, colHdrH = 36;
+      ctx.fillStyle = '#EEF2F8';
+      ctx.fillRect(rightX + 1, colHdrY, rightW - 2, colHdrH);
+      ctx.strokeStyle = '#D5DEE9';
+      ctx.beginPath();
+      ctx.moveTo(rightX, colHdrY + colHdrH);
+      ctx.lineTo(rightX + rightW, colHdrY + colHdrH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#14213D';
+      ctx.font = 'bold 15.5px Amiri, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.fillText('المرحلة', rightX + rightW - 18, colHdrY + colHdrH / 2);
+      ctx.fillText('الوقت والتاريخ', rightX + rightW - 220, colHdrY + colHdrH / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('الإحداثيات (GPS) والدقة', rightX + 145, colHdrY + colHdrH / 2);
+
+      const eventsByType = Object.fromEntries((m.events || []).map(ev => [ev.eventType, ev]));
+      const stageRowH = 112;
+      STAGES.forEach((st, idx) => {
+        const ev = eventsByType[st.key];
+        const ry = colHdrY + colHdrH + idx * stageRowH;
+        const isLast = idx === STAGES.length - 1;
+
+        ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+        if (isLast) {
+          ctx.beginPath();
+          ctx.roundRect(rightX + 1, ry, rightW - 2, stageRowH - 1, [0, 0, 13, 13]);
+          ctx.fill();
+        } else {
+          ctx.fillRect(rightX + 1, ry, rightW - 2, stageRowH);
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.beginPath();
+          ctx.moveTo(rightX + 10, ry + stageRowH);
+          ctx.lineTo(rightX + rightW - 10, ry + stageRowH);
+          ctx.stroke();
+        }
+
+        // Colored numbered badge
+        const badgeX = rightX + rightW - 34, badgeY = ry + stageRowH / 2;
+        ctx.fillStyle = st.color;
+        ctx.beginPath();
+        ctx.arc(badgeX, badgeY, 16, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.fillText(String(idx + 1), badgeX, badgeY + 1);
+
+        // Stage Arabic Name
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'right';
+        ctx.fillStyle = '#14213D';
+        ctx.font = 'bold 18px Amiri, sans-serif';
+        ctx.fillText(st.label, rightX + rightW - 60, badgeY);
+
+        // Recorded Time (Date + Time stacked nicely)
+        ctx.fillStyle = '#1F2937';
+        ctx.font = '16px Amiri, sans-serif';
+        if (ev) {
+          const dtParts = formatDateTime(ev.recordedAt).split(/[،,]\s*/);
+          if (dtParts.length >= 2) {
+            ctx.fillText(dtParts[0], rightX + rightW - 220, badgeY - 14);
+            ctx.font = 'bold 16.5px Amiri, sans-serif';
+            ctx.fillStyle = '#14213D';
+            ctx.fillText(dtParts[1], rightX + rightW - 220, badgeY + 14);
+          } else {
+            ctx.fillText(formatDateTime(ev.recordedAt), rightX + rightW - 220, badgeY);
+          }
+        } else {
+          ctx.fillStyle = '#94A3B8';
+          ctx.fillText('غير مسجل', rightX + rightW - 220, badgeY);
+        }
+
+        // Coordinates & Accuracy Pill on left side of row
+        const coordCenterX = rightX + 145;
+        if (ev) {
+          ctx.direction = 'ltr';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#0F172A';
+          ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillText(`${ev.latitude.toFixed(6)}, ${ev.longitude.toFixed(6)}`, coordCenterX, badgeY - 14);
+
+          // Accuracy pill
+          const accText = `الدقة: ${ev.accuracyMeters.toFixed(1)} متر`;
+          const accGood = ev.accuracyMeters <= 25;
+          ctx.fillStyle = accGood ? '#DCFCE7' : '#FEF3C7';
+          ctx.beginPath();
+          ctx.roundRect(coordCenterX - 66, badgeY + 4, 132, 26, 13);
+          ctx.fill();
+          ctx.direction = 'rtl';
+          ctx.fillStyle = accGood ? '#166534' : '#92400E';
+          ctx.font = 'bold 14px Amiri, sans-serif';
+          ctx.fillText(accText, coordCenterX, badgeY + 17);
+        } else {
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#94A3B8';
+          ctx.font = '16px Amiri, sans-serif';
+          ctx.fillText('—', coordCenterX, badgeY);
+        }
+      });
+      ctx.restore();
+
+      // --- 3D. RIGHT BOTTOM: FIELD NOTES & METADATA CARD ---
+      drawCard(rightX, botRowY, rightW, botRowH, 14, '#D5DEE9', '#FFFFFF');
+      ctx.save();
+      ctx.fillStyle = '#EEF2F8';
+      ctx.beginPath();
+      ctx.roundRect(rightX + 1, botRowY + 1, rightW - 2, 40, [13, 13, 0, 0]);
+      ctx.fill();
+      ctx.strokeStyle = '#D5DEE9';
+      ctx.beginPath();
+      ctx.moveTo(rightX, botRowY + 41);
+      ctx.lineTo(rightX + rightW, botRowY + 41);
       ctx.stroke();
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
-      ctx.textBaseline = 'top';
+      ctx.textBaseline = 'middle';
       ctx.fillStyle = '#14213D';
-      ctx.font = 'bold 18px Amiri, sans-serif';
-      const noteText = m.notes ? m.notes : (m.cancelReason ? `سبب الإلغاء: ${m.cancelReason}` : 'لا توجد ملاحظات إضافية مسجلة.');
-      ctx.fillText('الملاحظات الميدانية:', RX - 18, notesY + 12);
-      ctx.fillStyle = '#334155';
-      ctx.font = '17px Amiri, sans-serif';
-      const wrapped = wrapCanvasText(ctx, noteText, CW - 36, 2);
-      wrapped.forEach((line, i) => {
-        ctx.fillText(line, RX - 18, notesY + 40 + i * 24);
+      ctx.font = 'bold 18.5px Amiri, sans-serif';
+      ctx.fillText('الملاحظات الميدانية وتفاصيل التوثيق', rightX + rightW - 16, botRowY + 21);
+
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#526071';
+      ctx.font = 'bold 15px Amiri, sans-serif';
+      const metaLine = `وقت مسح البطاقة: ${formatDateTime(m.scannedAt)}   •   وقت الانتهاء: ${formatDateTime(m.completedAt || (m.events?.slice(-1)[0]?.recordedAt))}`;
+      ctx.fillText(metaLine, rightX + rightW - 18, botRowY + 54);
+
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rightX + 16, botRowY + 84);
+      ctx.lineTo(rightX + rightW - 16, botRowY + 84);
+      ctx.stroke();
+
+      const noteText = m.notes ? m.notes : (m.cancelReason ? `سبب الإلغاء: ${m.cancelReason}` : 'لا توجد ملاحظات ميدانية إضافية مسجلة لهذه المهمة.');
+      ctx.fillStyle = '#1F2937';
+      ctx.font = '18px Amiri, sans-serif';
+      const wrappedNotes = wrapCanvasText(ctx, noteText, rightW - 36, 4);
+      wrappedNotes.forEach((line, i) => {
+        ctx.fillText(line, rightX + rightW - 18, botRowY + 96 + i * 28);
       });
       ctx.restore();
 
-      // --- 6. SHA-256 VERIFICATION SEAL & FOOTER ---
-      const sealY = notesY + notesH + 18; // ~1502
-      const sealH = 198;
+      // --- 4. OFFICIAL SHA-256 VERIFICATION SEAL & FOOTER (y=1062..1204, h=142) ---
+      const sealY = 1062, sealH = 142;
+      drawCard(LX, sealY, CW, sealH, 14, '#8C1D2C', '#F3F5F8');
       ctx.save();
-      ctx.fillStyle = '#F3F5F8';
-      ctx.strokeStyle = '#8C1D2C';
-      ctx.lineWidth = 2.5;
+      // Right crimson bar inside seal
+      ctx.fillStyle = '#8C1D2C';
       ctx.beginPath();
-      ctx.roundRect(LX, sealY, CW, sealH, 14);
+      ctx.roundRect(RX - 9, sealY + 12, 6, sealH - 24, 3);
       ctx.fill();
-      ctx.stroke();
 
       ctx.direction = 'rtl';
       ctx.textAlign = 'right';
       ctx.textBaseline = 'top';
       ctx.fillStyle = '#8C1D2C';
-      ctx.font = 'bold 21px Amiri, sans-serif';
-      ctx.fillText('ختم التوثيق الرقمي والتحقق من سلامة السجل (SHA-256)', RX - 20, sealY + 16);
+      ctx.font = 'bold 20px Amiri, sans-serif';
+      ctx.fillText('ختم التوثيق الرقمي والتحقق من سلامة السجل (SHA-256)', RX - 24, sealY + 14);
 
-      ctx.direction = 'ltr';
       ctx.textAlign = 'left';
-      ctx.fillStyle = '#1F2937';
-      ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
-      ctx.fillText(`Mission UUID : ${m.id}`, LX + 20, sealY + 58);
-      ctx.fillText(`SHA-256 Hash : ${m.finalHash || 'PENDING'}`, LX + 20, sealY + 86);
-      ctx.fillText(`Official Mail: ${FIXED_EMAIL}   |   UTC: ${new Date().toISOString().replace('T', ' ').slice(0, 19)}`, LX + 20, sealY + 114);
+      ctx.fillStyle = '#526071';
+      ctx.font = 'bold 16.5px Amiri, sans-serif';
+      ctx.fillText('تطبيق MASAR — توثيق مسار تحركات الدوريات والبلاغات  •  حقوق التطوير: Hani Al-Qadiri (هاني القديري)', LX + 20, sealY + 16);
 
       ctx.strokeStyle = '#D5DEE9';
       ctx.lineWidth = 1;
       ctx.beginPath();
-      ctx.moveTo(LX + 20, sealY + 148);
-      ctx.lineTo(RX - 20, sealY + 148);
+      ctx.moveTo(LX + 20, sealY + 48);
+      ctx.lineTo(RX - 24, sealY + 48);
       ctx.stroke();
 
-      ctx.direction = 'rtl';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#526071';
-      ctx.font = 'bold 17px Amiri, sans-serif';
-      ctx.fillText('تطبيق MASAR — توثيق مسار تحركات الدوريات والبلاغات  •  حقوق التطوير: Hani Al-Qadiri (هاني القديري)', W / 2, sealY + 160);
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1F2937';
+      ctx.font = '600 15.5px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(`Mission UUID : ${m.id}    |    Recipient: ${FIXED_EMAIL}`, LX + 20, sealY + 62);
+      ctx.fillText(`SHA-256 Hash : ${m.finalHash || 'PENDING'}`, LX + 20, sealY + 94);
       ctx.restore();
 
       const safeVehicle = String(m.vehicleNumber || 'Mission').replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, '_');
@@ -2603,9 +2791,10 @@
       const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
       if (!jsPDFCtor) return null;
 
-      const doc = new jsPDFCtor({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
-      const pageDataUrl = c.toDataURL('image/jpeg', 0.92);
-      doc.addImage(pageDataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      // Single-page A4 Landscape PDF (297mm x 210mm)
+      const doc = new jsPDFCtor({ orientation: 'l', unit: 'mm', format: 'a4', compress: true });
+      const pageDataUrl = c.toDataURL('image/jpeg', 0.93);
+      doc.addImage(pageDataUrl, 'JPEG', 0, 0, 297, 210, undefined, 'FAST');
       const pdfBlob = doc.output('blob');
       return new File([pdfBlob], fileName, { type: 'application/pdf' });
     }
