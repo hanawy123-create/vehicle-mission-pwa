@@ -73,18 +73,19 @@
       box-shadow: 0 0 36px rgba(14, 23, 43, 0.14);
     }
     @media (min-width: 720px) {
-      .app-shell, .tabbar { max-width: 760px; }
+      .app-shell { max-width: 760px; }
     }
 
     /* Top App Bar */
     .topbar {
       background: linear-gradient(180deg, var(--navy-deep) 0%, var(--navy) 100%);
       color: #fff;
-      padding: calc(14px + var(--safe-top)) 18px 14px;
+      padding: calc(12px + var(--safe-top)) 14px 12px;
       border-bottom: 2px solid var(--gold);
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 10px;
       position: sticky;
       top: 0;
       z-index: 30;
@@ -92,25 +93,68 @@
     .topbar-brand {
       display: flex;
       align-items: center;
-      gap: 10px;
+      gap: 9px;
+      min-width: 0;
     }
     .topbar-emblem {
-      width: 36px;
-      height: 36px;
+      width: 34px;
+      height: 34px;
       object-fit: contain;
       background: rgba(255, 255, 255, 0.08);
       border-radius: 50%;
       padding: 3px;
+      flex-shrink: 0;
     }
     .topbar h1 {
       margin: 0;
-      font-size: 19px;
+      font-size: 16.5px;
       font-weight: 700;
       line-height: 1.2;
+      white-space: nowrap;
     }
     .topbar-sub {
-      font-size: 11.5px;
-      color: rgba(255, 255, 255, 0.78);
+      font-size: 10.5px;
+      color: rgba(255, 255, 255, 0.72);
+      white-space: nowrap;
+    }
+    @media (max-width: 460px) {
+      .topbar-sub { display: none; }
+      .topbar h1 { font-size: 15px; }
+    }
+
+    /* Top-Left Segmented Navigation */
+    .top-nav {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      padding: 3px;
+      flex-shrink: 0;
+    }
+    .top-nav-btn {
+      background: transparent;
+      border: 1px solid transparent;
+      color: rgba(255, 255, 255, 0.82);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 9px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+      white-space: nowrap;
+    }
+    .top-nav-btn:hover { color: #fff; background: rgba(255, 255, 255, 0.08); }
+    .top-nav-btn.active {
+      background: var(--crimson);
+      color: #fff;
+      border-color: rgba(197, 155, 39, 0.55);
+      box-shadow: 0 2px 8px rgba(140, 29, 44, 0.42);
+    }
+    @media (max-width: 400px) {
+      .top-nav-btn { padding: 5px 8px; font-size: 12px; }
     }
 
     .icon-btn {
@@ -129,7 +173,7 @@
     /* Main Content */
     .main-content {
       flex: 1;
-      padding: 16px 14px calc(86px + var(--safe-bottom));
+      padding: 16px 14px calc(26px + var(--safe-bottom));
       overflow-y: auto;
     }
 
@@ -772,7 +816,11 @@
           <div class="topbar-sub">توثيق مسار تحركات الدوريات والبلاغات</div>
         </div>
       </div>
-      <button class="icon-btn" id="cancelTopBtn" style="display:none;" onclick="openCancelModal()">إلغاء المهمة</button>
+      <nav class="top-nav" aria-label="التنقل الرئيسي">
+        <button class="top-nav-btn active" data-tab="mission" onclick="switchTab('mission')">المهمة</button>
+        <button class="top-nav-btn" data-tab="history" onclick="switchTab('history')">السجل</button>
+        <button class="top-nav-btn" data-tab="settings" onclick="switchTab('settings')">الخيارات</button>
+      </nav>
     </header>
 
     <main class="main-content">
@@ -810,10 +858,6 @@
               <div id="scannerStatusBar" class="scanner-status-bar">
                 وجّه الكاميرا نحو بطاقة QR الخاصة بالآلية لبدء المهمة تلقائياً
               </div>
-              <label class="btn btn-ghost btn-block btn-sm" style="cursor:pointer;">
-                🖼️ قراءة بطاقة QR من صورة محفوظة
-                <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="decodeQrFromImageFile(this)" />
-              </label>
             </div>
           </div>
 
@@ -837,7 +881,10 @@
           <div class="card">
             <div class="card-title">
               <span id="activeVehicleTitle">الآلية الحالية</span>
-              <span class="badge badge-progress">جارية</span>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <span class="badge badge-progress">جارية</span>
+                <button class="btn btn-ghost btn-sm" id="cancelTopBtn" style="padding:4px 10px; font-size:12px; color:var(--danger);" onclick="openCancelModal()">إلغاء المهمة</button>
+              </div>
             </div>
             <div id="activeVehicleType" style="font-size:14.5px; color:var(--muted);"></div>
             <div id="activeTrackInfo" style="font-size:12.5px; color:var(--muted); margin-top:4px;"></div>
@@ -889,75 +936,12 @@
         <div id="historyList"></div>
       </section>
 
-      <!-- TAB 3: CARD GENERATOR (PIN PROTECTED) -->
-      <section id="tab-cards" class="tab-pane">
-        <div id="pinGateCard" class="card" style="text-align:center;">
-          <div style="font-size:38px; margin-bottom:6px;">🔐</div>
-          <h3 id="pinGateTitle" style="margin:0 0 6px; color:var(--navy);">تعيين الرقم السري</h3>
-          <p id="pinGateDesc" style="margin:0 0 14px; font-size:13.5px; color:var(--muted);">
-            عيّن رقماً سرياً لحماية شاشة إنشاء بطاقات الآليات. يُحفظ مجزّأً بملح (SHA-256) ولا يُخزّن نصاً صريحاً.
-          </p>
-          <div class="field" style="text-align:right;">
-            <label for="pinInput">الرقم السري (4 إلى 8 أرقام)</label>
-            <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••" />
-          </div>
-          <div id="pinConfirmWrap" class="field" style="text-align:right;">
-            <label for="pinConfirm">تأكيد الرقم السري</label>
-            <input id="pinConfirm" type="password" inputmode="numeric" maxlength="8" placeholder="••••" />
-          </div>
-          <button class="btn btn-primary btn-block" id="pinSubmitBtn" onclick="handlePinSubmit()">حفظ الرقم السري والدخول</button>
-        </div>
-
-        <div id="cardGeneratorBody" style="display:none;">
-          <div class="card">
-            <div class="card-title">إصدار بطاقة آلية جديدة (QR)</div>
-            <div class="field">
-              <label for="cgNumber">رقم الآلية</label>
-              <input id="cgNumber" type="text" placeholder="مثال: 12345" />
-            </div>
-            <div class="field">
-              <label for="cgType">نوع الآلية</label>
-              <input id="cgType" type="text" placeholder="مثال: دورية / شاحنة نقل" />
-            </div>
-            <button class="btn btn-primary btn-block" onclick="generateVehicleCard()">إنشاء ومعاينة البطاقة</button>
-          </div>
-
-          <div id="cardPreviewWrap" class="card" style="display:none;">
-            <div class="qr-card-frame" id="printableQrCard">
-              <div style="display:flex; justify-content:space-between; align-items:center;">
-                <div style="text-align:right;">
-                  <div style="font-size:17px; font-weight:700; color:var(--crimson);">بطاقة آلية للطباعة</div>
-                  <div style="font-size:11px; color:var(--muted);">توثيق مسار تحركات الدوريات والبلاغات</div>
-                </div>
-                <img src="./assets/splash_emblem.png" alt="الشعار" style="width:38px; height:38px; object-fit:contain;" />
-              </div>
-              <div class="qr-canvas-wrap">
-                <canvas id="qrCanvas" width="200" height="200"></canvas>
-              </div>
-              <div class="qr-footer-bar">
-                <div id="qrCardNum" style="font-size:16px; font-weight:700;"></div>
-                <div id="qrCardType" style="font-size:13px; opacity:0.86;"></div>
-              </div>
-            </div>
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
-              <button class="btn btn-navy btn-sm" onclick="downloadCardPng()">⬇️ حفظ صورة PNG</button>
-              <button class="btn btn-outline btn-sm" onclick="useGeneratedCardNow()">🚀 بدء مهمة بها</button>
-            </div>
-          </div>
-
-          <div class="card">
-            <div class="card-title">سجل البطاقات المُصدرة</div>
-            <div id="issuedCardsList"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- TAB 4: SETTINGS -->
+      <!-- TAB 3: SETTINGS / OPTIONS -->
       <section id="tab-settings" class="tab-pane">
         <div class="card">
-          <div class="card-title">📱 تثبيت التطبيق على الآيفون</div>
+          <div class="card-title">📱 تثبيت التطبيق على الآيفون والآيباد</div>
           <p style="margin:0; font-size:14px; color:var(--muted);">
-            افتح هذه الصفحة في متصفح <strong>Safari</strong> على الآيفون، ثم اضغط زر <strong>المشاركة (⬆️)</strong> واختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong> ليظهر كأيقونة تطبيق مستقل بشاشة كاملة.
+            افتح هذه الصفحة في متصفح <strong>Safari</strong>، ثم اضغط زر <strong>المشاركة (⬆️)</strong> واختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong> ليظهر كأيقونة تطبيق مستقل بشاشة كاملة.
           </p>
         </div>
 
@@ -968,7 +952,7 @@
             hanawy123@gmail.com
           </div>
           <p style="margin:8px 0 0; font-size:12.5px; color:var(--muted);">
-            تُرسل التقارير مباشرة عبر تطبيق البريد في الآيفون دون تخزين أي كلمة مرور بريد داخل التطبيق.
+            تُرسل التقارير مباشرة عبر تطبيق البريد في الآيفون والآيباد دون تخزين أي كلمة مرور بريد داخل التطبيق.
           </p>
         </div>
 
@@ -993,26 +977,11 @@
         <div class="card" style="text-align:center;">
           <img src="./assets/splash_emblem.png" alt="الشعار" style="width:62px; height:62px; object-fit:contain;" />
           <div style="font-size:17px; font-weight:700; color:var(--navy); margin-top:6px;">توثيق مهمات الآليات</div>
-          <div style="font-size:13px; color:var(--muted);">الإصدار: 1.0.0 — iOS PWA Edition</div>
+          <div style="font-size:13px; color:var(--muted);">الإصدار: 1.0.0 — iOS / iPadOS Edition</div>
           <div style="font-size:13.5px; font-weight:700; margin-top:4px;">حقوق التطوير: Hani Al-Qadiri (هاني القديري)</div>
         </div>
       </section>
     </main>
-
-    <nav class="tabbar" aria-label="التنقل الرئيسي">
-      <button class="tab-btn active" data-tab="mission" onclick="switchTab('mission')">
-        <span class="ico">📋</span><span>المهمة</span>
-      </button>
-      <button class="tab-btn" data-tab="history" onclick="switchTab('history')">
-        <span class="ico">🗂️</span><span>السجل</span>
-      </button>
-      <button class="tab-btn" data-tab="cards" onclick="switchTab('cards')">
-        <span class="ico">🪪</span><span>بطاقات QR</span>
-      </button>
-      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
-        <span class="ico">⚙️</span><span>الإعدادات</span>
-      </button>
-    </nav>
   </div>
 
   <!-- MODAL: CONFIRM STAGE / GPS -->
@@ -1116,7 +1085,7 @@
     function switchTab(name) {
       activeTab = name;
       document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
-      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.querySelectorAll('.top-nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
       document.getElementById('tab-' + name).classList.add('active');
       if (name === 'mission') {
         syncInlineScanner();
@@ -1124,7 +1093,6 @@
         stopInlineScanner();
       }
       if (name === 'history') renderHistory();
-      if (name === 'cards') renderPinGate();
       if (name === 'settings') {
         document.getElementById('gmapsKeyInput').value = state.kv.google_maps_api_key || '';
       }
@@ -1240,8 +1208,8 @@
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
           setScannerLiveState(false);
           if (overlay) overlay.classList.add('visible');
-          if (overlayText) overlayText.textContent = 'الكاميرا المباشرة غير متاحة في هذا المتصفح — يمكنك اختيار صورة بطاقة QR أدناه.';
-          setScannerStatus('اختر صورة بطاقة QR للآلية من الزر أدناه');
+          if (overlayText) overlayText.textContent = 'يرجى فتح الرابط عبر متصفح Safari ومنح إذن الكاميرا لمسح بطاقة الآلية.';
+          setScannerStatus('يتطلب مسح البطاقة تفعيل الكاميرا في متصفح Safari');
           return;
         }
         scannerStream = await navigator.mediaDevices.getUserMedia({
@@ -1307,38 +1275,6 @@
       const video = document.getElementById('inlineScannerVideo');
       if (video) video.srcObject = null;
       setScannerLiveState(false);
-    }
-
-    function decodeQrFromImageFile(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        const img = new Image();
-        img.onload = () => {
-          const c = document.createElement('canvas');
-          c.width = img.width;
-          c.height = img.height;
-          const ctx = c.getContext('2d');
-          ctx.drawImage(img, 0, 0);
-          const data = ctx.getImageData(0, 0, c.width, c.height);
-          const code = typeof jsQR === 'function' ? jsQR(data.data, data.width, data.height) : null;
-          if (!code || !code.data) {
-            toast('لم يتم العثور على رمز QR واضح في الصورة', 'error');
-            return;
-          }
-          const parsed = parseVehicleQr(code.data);
-          if (!parsed) {
-            toast('هذه ليست بطاقة آلية صالحة', 'error');
-            return;
-          }
-          stopInlineScanner();
-          startMission(parsed);
-        };
-        img.src = reader.result;
-      };
-      reader.readAsDataURL(file);
-      input.value = '';
     }
 
     function startMission(qr) {
@@ -1810,138 +1746,6 @@
           </div>
         `;
       }).join('');
-    }
-
-    // --- PIN GATE & QR CARD GENERATOR ---
-    function renderPinGate() {
-      const hasPin = Boolean(state.kv.pin_hash);
-      document.getElementById('pinGateCard').style.display = pinUnlocked ? 'none' : 'block';
-      document.getElementById('cardGeneratorBody').style.display = pinUnlocked ? 'block' : 'none';
-      if (!pinUnlocked) {
-        document.getElementById('pinGateTitle').textContent = hasPin ? 'إدخال الرقم السري' : 'تعيين الرقم السري';
-        document.getElementById('pinGateDesc').textContent = hasPin
-          ? 'أدخل الرقم السري لفتح شاشة إنشاء بطاقات الآليات.'
-          : 'عيّن رقماً سرياً لحماية شاشة إنشاء بطاقات الآليات. يُحفظ مجزّأً بملح (SHA-256) ولا يُخزّن نصاً صريحاً.';
-        document.getElementById('pinConfirmWrap').style.display = hasPin ? 'none' : 'block';
-        document.getElementById('pinSubmitBtn').textContent = hasPin ? 'دخول' : 'حفظ الرقم السري والدخول';
-      } else {
-        renderIssuedCards();
-      }
-    }
-
-    async function handlePinSubmit() {
-      const pin = document.getElementById('pinInput').value.trim();
-      if (!/^\d{4,8}$/.test(pin)) return toast('يجب أن يتكون الرقم السري من 4 إلى 8 أرقام', 'error');
-      if (!state.kv.pin_hash) {
-        const confirmPin = document.getElementById('pinConfirm').value.trim();
-        if (pin !== confirmPin) return toast('الرقمان السريان غير متطابقين', 'error');
-        const salt = genUuid().slice(0, 12);
-        const hash = await sha256Hex(salt + ':' + pin);
-        state.kv.pin_hash = `${salt}:${hash}`;
-        saveState();
-        pinUnlocked = true;
-        renderPinGate();
-        toast('تم حفظ الرقم السري بنجاح', 'success');
-      } else {
-        const [salt, expected] = state.kv.pin_hash.split(':');
-        const actual = await sha256Hex(salt + ':' + pin);
-        if (actual === expected) {
-          pinUnlocked = true;
-          renderPinGate();
-        } else {
-          toast('الرقم السري غير صحيح', 'error');
-        }
-      }
-      document.getElementById('pinInput').value = '';
-      document.getElementById('pinConfirm').value = '';
-    }
-
-    function generateVehicleCard() {
-      const num = document.getElementById('cgNumber').value.trim();
-      const type = document.getElementById('cgType').value.trim();
-      if (!num) return toast('يرجى إدخال رقم الآلية', 'error');
-      if (!type) return toast('يرجى إدخال نوع الآلية', 'error');
-
-      const dup = state.issuedCards.some(c => c.vehicleNumber === num);
-      if (dup && !confirm('تم إصدار بطاقة مسبقاً لرقم الآلية هذا. هل تريد المتابعة وإصدار بطاقة جديدة؟')) return;
-
-      const card = { vehicleNumber: num, vehicleType: type, issuedAt: new Date().toISOString() };
-      state.issuedCards.unshift(card);
-      saveState();
-      showCardPreview(card);
-      renderIssuedCards();
-      toast('تم إنشاء بطاقة الآلية بنجاح', 'success');
-    }
-
-    function showCardPreview(card) {
-      lastGeneratedCard = card;
-      const payload = JSON.stringify({
-        v: 1,
-        type: 'vehicle_card',
-        vehicle_number: card.vehicleNumber,
-        vehicle_type: card.vehicleType
-      });
-      document.getElementById('cardPreviewWrap').style.display = 'block';
-      document.getElementById('qrCardNum').textContent = 'رقم الآلية: ' + card.vehicleNumber;
-      document.getElementById('qrCardType').textContent = 'النوع: ' + card.vehicleType;
-
-      const canvas = document.getElementById('qrCanvas');
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-      if (typeof qrcode === 'function') {
-        const qr = qrcode(0, 'H');
-        qr.addData(payload);
-        qr.make();
-        const count = qr.getModuleCount();
-        const pad = 12;
-        const cell = (canvas.width - pad * 2) / count;
-        ctx.fillStyle = '#14213D';
-        for (let r = 0; r < count; r++) {
-          for (let c = 0; c < count; c++) {
-            if (qr.isDark(r, c)) {
-              ctx.fillRect(Math.floor(pad + c * cell), Math.floor(pad + r * cell), Math.ceil(cell), Math.ceil(cell));
-            }
-          }
-        }
-      }
-    }
-
-    function downloadCardPng() {
-      if (!lastGeneratedCard) return;
-      const canvas = document.getElementById('qrCanvas');
-      const link = document.createElement('a');
-      link.download = `vehicle_card_${lastGeneratedCard.vehicleNumber}.png`;
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      toast('تم حفظ البطاقة PNG', 'success');
-    }
-
-    function useGeneratedCardNow() {
-      if (!lastGeneratedCard) return;
-      startMission({
-        rawQr: JSON.stringify({ v: 1, type: 'vehicle_card', vehicle_number: lastGeneratedCard.vehicleNumber, vehicle_type: lastGeneratedCard.vehicleType }),
-        vehicleNumber: lastGeneratedCard.vehicleNumber,
-        vehicleType: lastGeneratedCard.vehicleType
-      });
-    }
-
-    function renderIssuedCards() {
-      const list = document.getElementById('issuedCardsList');
-      if (!state.issuedCards.length) {
-        list.innerHTML = `<div style="color:var(--muted); font-size:13.5px;">لم تُصدر أي بطاقة حتى الآن.</div>`;
-        return;
-      }
-      list.innerHTML = state.issuedCards.map((c, idx) => `
-        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="showCardPreview(state.issuedCards[${idx}])">
-          <div>
-            <div style="font-weight:700;">آلية ${c.vehicleNumber} — ${c.vehicleType}</div>
-            <div style="font-size:12px; color:var(--muted);">${formatDateTime(c.issuedAt)}</div>
-          </div>
-          <span style="font-size:18px;">🪪</span>
-        </div>
-      `).join('');
     }
 
     function saveGmapsKey() {
