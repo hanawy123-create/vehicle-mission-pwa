@@ -1,0 +1,20 @@
+{
+  "name": "توثيق مهمات الآليات",
+  "short_name": "مهمات الآليات",
+  "description": "توثيق مسار تحركات الدوريات والبلاغات — نسخة الآيفون PWA",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#14213D",
+  "theme_color": "#14213D",
+  "icons": [
+    {
+      "src": "./assets/splash_emblem.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

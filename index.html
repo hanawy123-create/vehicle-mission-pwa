@@ -1,0 +1,1645 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, maximum-scale=1.0, user-scalable=no" />
+  <title>توثيق مهمات الآليات — نسخة الآيفون</title>
+  <meta name="description" content="توثيق مسار تحركات الدوريات والبلاغات — تطبيق ويب متقدم (PWA) متوافق مع الآيفون" />
+  <meta name="theme-color" content="#14213D" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="مهمات الآليات" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./assets/splash_emblem.png" />
+  <script src="./assets/qrcode.js"></script>
+  <script src="./assets/jsQR.js"></script>
+  <style>
+    @font-face {
+      font-family: 'Amiri';
+      src: url('./assets/Amiri-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'Amiri';
+      src: url('./assets/Amiri-Bold.ttf') format('truetype');
+      font-weight: 700;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --navy: #14213D;
+      --navy-deep: #0E172B;
+      --crimson: #8C1D2C;
+      --crimson-hover: #731623;
+      --gold: #C59B27;
+      --bg: #F3F5F8;
+      --card: #FFFFFF;
+      --border: #E2E7EE;
+      --text: #111827;
+      --muted: #526071;
+      --success: #1B7F4B;
+      --warning: #C26A09;
+      --danger: #B91C1C;
+      --radius: 16px;
+      --shadow: 0 2px 10px rgba(20, 33, 61, 0.06);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: 'Amiri', -apple-system, BlinkMacSystemFont, 'Geeza Pro', 'Segoe UI', sans-serif;
+      background: #E6EAF0;
+      color: var(--text);
+      line-height: 1.55;
+      min-height: 100dvh;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app-shell {
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      background: var(--bg);
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 0 36px rgba(14, 23, 43, 0.14);
+    }
+    @media (min-width: 720px) {
+      .app-shell, .tabbar { max-width: 760px; }
+    }
+
+    /* Top App Bar */
+    .topbar {
+      background: linear-gradient(180deg, var(--navy-deep) 0%, var(--navy) 100%);
+      color: #fff;
+      padding: calc(14px + var(--safe-top)) 18px 14px;
+      border-bottom: 2px solid var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+    .topbar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .topbar-emblem {
+      width: 36px;
+      height: 36px;
+      object-fit: contain;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 50%;
+      padding: 3px;
+    }
+    .topbar h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.2;
+    }
+    .topbar-sub {
+      font-size: 11.5px;
+      color: rgba(255, 255, 255, 0.78);
+    }
+
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.12);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 6px 11px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .icon-btn:active { opacity: 0.8; }
+
+    /* Main Content */
+    .main-content {
+      flex: 1;
+      padding: 16px 14px calc(86px + var(--safe-bottom));
+      overflow-y: auto;
+    }
+
+    .tab-pane { display: none; animation: fadeIn 0.18s ease; }
+    .tab-pane.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Cards */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .badge-progress { background: rgba(197, 155, 39, 0.18); color: #8A680D; }
+    .badge-done { background: rgba(27, 127, 75, 0.14); color: var(--success); }
+    .badge-cancel { background: rgba(185, 28, 28, 0.14); color: var(--danger); }
+    .badge-pending { background: rgba(194, 106, 9, 0.14); color: var(--warning); }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-family: inherit;
+      font-size: 15.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s;
+    }
+    .btn:active { transform: scale(0.985); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-block { width: 100%; }
+    .btn-primary { background: var(--crimson); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--crimson-hover); }
+    .btn-navy { background: var(--navy); color: #fff; }
+    .btn-outline { background: transparent; color: var(--navy); border: 1.5px solid var(--navy); }
+    .btn-ghost { background: #EEF1F6; color: var(--navy); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 8px 12px; font-size: 13.5px; border-radius: 10px; }
+
+    /* Inputs */
+    .field { margin-bottom: 11px; }
+    .field label {
+      display: block;
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .field input, .field textarea {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1.5px solid #D3DAE4;
+      border-radius: 11px;
+      font-family: inherit;
+      font-size: 15px;
+      background: #fff;
+      color: var(--text);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    .field input:focus, .field textarea:focus { border-color: var(--crimson); }
+
+    /* Empty Hero */
+    .hero-empty {
+      text-align: center;
+      padding: 28px 16px 20px;
+    }
+    .hero-empty img {
+      width: 108px;
+      height: 108px;
+      object-fit: contain;
+      margin-bottom: 14px;
+      filter: drop-shadow(0 6px 14px rgba(20, 33, 61, 0.18));
+    }
+    .hero-empty h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      color: var(--navy);
+    }
+    .hero-empty p {
+      margin: 0 0 20px;
+      font-size: 14.5px;
+      color: var(--muted);
+    }
+    .btn-stack { display: flex; flex-direction: column; gap: 10px; }
+
+    /* Progress Bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #E5E9F0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--crimson);
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    /* Stage items */
+    .stage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      background: #FAFBFD;
+      margin-bottom: 10px;
+    }
+    .stage-item.done {
+      border-color: var(--success);
+      background: rgba(27, 127, 75, 0.06);
+    }
+    .stage-item.next {
+      border-color: var(--crimson);
+      background: rgba(140, 29, 44, 0.05);
+    }
+    .stage-meta { flex: 1; min-width: 0; }
+    .stage-name { font-size: 15.5px; font-weight: 700; color: var(--text); }
+    .stage-sub { font-size: 12px; color: var(--muted); word-break: break-word; }
+
+    /* History list */
+    .history-item {
+      padding: 13px;
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      background: #fff;
+      margin-bottom: 10px;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+    .history-item:active { background: #F7F9FC; }
+
+    /* QR Preview Card */
+    .qr-card-frame {
+      border: 2px solid var(--navy);
+      border-radius: 14px;
+      padding: 16px;
+      background: #fff;
+      text-align: center;
+    }
+    .qr-canvas-wrap {
+      display: inline-flex;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin: 12px 0;
+    }
+    .qr-footer-bar {
+      background: var(--navy);
+      color: #fff;
+      border-radius: 10px;
+      padding: 10px;
+      margin-top: 8px;
+    }
+
+    /* Map Canvas */
+    .map-canvas {
+      width: 100%;
+      height: 210px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #EEF2F7;
+      display: block;
+    }
+
+    /* Bottom iOS Tab Bar */
+    .tabbar {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 8px 6px calc(8px + var(--safe-bottom));
+      z-index: 40;
+    }
+    .tab-btn {
+      background: none;
+      border: none;
+      font-family: inherit;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 4px;
+      cursor: pointer;
+      font-size: 12.5px;
+      font-weight: 700;
+    }
+    .tab-btn .ico { font-size: 20px; line-height: 1.1; }
+    .tab-btn.active { color: var(--crimson); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(14, 23, 43, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-sheet {
+      width: 100%;
+      max-width: 450px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .modal-header h3 { margin: 0; font-size: 18px; color: var(--navy); }
+
+    /* Camera Scanner Preview */
+    .scanner-video {
+      width: 100%;
+      height: 230px;
+      object-fit: cover;
+      border-radius: 12px;
+      background: #0E172B;
+      display: block;
+      margin-bottom: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(74px + var(--safe-top));
+      left: 50%;
+      transform: translateX(-50%) translateY(-12px);
+      background: var(--navy);
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 12px;
+      font-size: 14px;
+      font-weight: 700;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    .toast.success { background: var(--success); }
+    .toast.error { background: var(--danger); }
+
+    /* Report Table */
+    .report-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin: 8px 0 12px;
+    }
+    .report-table th, .report-table td {
+      border: 1px solid #D5DCE6;
+      padding: 6px 8px;
+      text-align: right;
+    }
+    .report-table th {
+      background: var(--navy);
+      color: #fff;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 11px; word-break: break-all; }
+
+    /* Printable A4 PDF Report Mode */
+    @media print {
+      body { background: #fff; display: block; }
+      .app-shell, .topbar, .tabbar, .toast, .no-print { display: none !important; }
+      #reportModal {
+        position: static !important;
+        display: block !important;
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      #reportModal .modal-sheet {
+        max-width: 100% !important;
+        max-height: none !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="./assets/splash_emblem.png" alt="الشعار" class="topbar-emblem" id="headerEmblem" />
+        <div>
+          <h1>توثيق مهمات الآليات</h1>
+          <div class="topbar-sub">توثيق مسار تحركات الدوريات والبلاغات</div>
+        </div>
+      </div>
+      <button class="icon-btn" id="cancelTopBtn" style="display:none;" onclick="openCancelModal()">إلغاء المهمة</button>
+    </header>
+
+    <main class="main-content">
+      <!-- TAB 1: MISSION -->
+      <section id="tab-mission" class="tab-pane active">
+        <div id="missionEmpty" class="card hero-empty">
+          <img src="./assets/splash_emblem.png" alt="شعار التطبيق" id="heroEmblem" />
+          <h2>توثيق مهمات الآليات</h2>
+          <p>امسح بطاقة QR الخاصة بالآلية لبدء توثيق مراحل المهمة الأربعة وتوليد تقرير لوحة المتابعة الرسمي (PDF).</p>
+          <div class="btn-stack">
+            <button class="btn btn-primary btn-block" onclick="openScannerModal()">📷 مسح بطاقة الآلية (QR)</button>
+            <button class="btn btn-outline btn-block" onclick="openManualVehicleModal()">⌨️ إدخال رقم ونوع الآلية يدوياً</button>
+            <button class="btn btn-ghost btn-block btn-sm" onclick="startDemoMission()">⚡ تجربة سريعة (دورية 12345)</button>
+          </div>
+        </div>
+
+        <div id="missionActive" style="display:none;">
+          <div class="card">
+            <div class="card-title">
+              <span id="activeVehicleTitle">الآلية الحالية</span>
+              <span class="badge badge-progress">جارية</span>
+            </div>
+            <div id="activeVehicleType" style="font-size:14.5px; color:var(--muted);"></div>
+            <div id="activeTrackInfo" style="font-size:12.5px; color:var(--muted); margin-top:4px;"></div>
+            <div class="progress-track"><div class="progress-fill" id="missionProgressBar" style="width:0%"></div></div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">بيانات المنفّذ</div>
+            <div class="field">
+              <label for="pRank">الرتبة</label>
+              <input id="pRank" type="text" placeholder="مثال: رقيب / ملازم" />
+            </div>
+            <div class="field">
+              <label for="pName">الاسم</label>
+              <input id="pName" type="text" placeholder="الاسم الكامل" />
+            </div>
+            <div class="field">
+              <label for="pId">الرقم التعريفي (أرقام فقط)</label>
+              <input id="pId" type="text" inputmode="numeric" placeholder="مثال: 10452" />
+            </div>
+            <button class="btn btn-outline btn-block btn-sm" onclick="savePersonnel()">💾 حفظ بيانات المنفّذ</button>
+          </div>
+
+          <div class="card">
+            <div class="card-title">
+              <span>مراحل المهمة الأربعة</span>
+              <span id="gpsBusyTag" style="font-size:12px; color:var(--crimson); display:none;">جارٍ تحديد الموقع...</span>
+            </div>
+            <div id="stagesContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="field">
+              <label for="missionNotes">ملاحظات اختيارية</label>
+              <textarea id="missionNotes" rows="3" placeholder="أدخل أي ملاحظات متعلقة بالمهمة (اختياري)"></textarea>
+            </div>
+            <button id="completeMissionBtn" class="btn btn-primary btn-block" disabled onclick="finalizeMission()">
+              📄 إكمال إنشاء التقرير والإرسال (PDF)
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 2: HISTORY -->
+      <section id="tab-history" class="tab-pane">
+        <div class="card" style="padding:12px;">
+          <input id="historySearch" type="search" placeholder="🔍 بحث برقم الآلية أو النوع أو الملاحظات..." oninput="renderHistory()" style="width:100%; padding:10px 12px; border:1.5px solid #D3DAE4; border-radius:11px; font-family:inherit; font-size:14.5px;" />
+        </div>
+        <div id="historyList"></div>
+      </section>
+
+      <!-- TAB 3: CARD GENERATOR (PIN PROTECTED) -->
+      <section id="tab-cards" class="tab-pane">
+        <div id="pinGateCard" class="card" style="text-align:center;">
+          <div style="font-size:38px; margin-bottom:6px;">🔐</div>
+          <h3 id="pinGateTitle" style="margin:0 0 6px; color:var(--navy);">تعيين الرقم السري</h3>
+          <p id="pinGateDesc" style="margin:0 0 14px; font-size:13.5px; color:var(--muted);">
+            عيّن رقماً سرياً لحماية شاشة إنشاء بطاقات الآليات. يُحفظ مجزّأً بملح (SHA-256) ولا يُخزّن نصاً صريحاً.
+          </p>
+          <div class="field" style="text-align:right;">
+            <label for="pinInput">الرقم السري (4 إلى 8 أرقام)</label>
+            <input id="pinInput" type="password" inputmode="numeric" maxlength="8" placeholder="••••" />
+          </div>
+          <div id="pinConfirmWrap" class="field" style="text-align:right;">
+            <label for="pinConfirm">تأكيد الرقم السري</label>
+            <input id="pinConfirm" type="password" inputmode="numeric" maxlength="8" placeholder="••••" />
+          </div>
+          <button class="btn btn-primary btn-block" id="pinSubmitBtn" onclick="handlePinSubmit()">حفظ الرقم السري والدخول</button>
+        </div>
+
+        <div id="cardGeneratorBody" style="display:none;">
+          <div class="card">
+            <div class="card-title">إصدار بطاقة آلية جديدة (QR)</div>
+            <div class="field">
+              <label for="cgNumber">رقم الآلية</label>
+              <input id="cgNumber" type="text" placeholder="مثال: 12345" />
+            </div>
+            <div class="field">
+              <label for="cgType">نوع الآلية</label>
+              <input id="cgType" type="text" placeholder="مثال: دورية / شاحنة نقل" />
+            </div>
+            <button class="btn btn-primary btn-block" onclick="generateVehicleCard()">إنشاء ومعاينة البطاقة</button>
+          </div>
+
+          <div id="cardPreviewWrap" class="card" style="display:none;">
+            <div class="qr-card-frame" id="printableQrCard">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <div style="text-align:right;">
+                  <div style="font-size:17px; font-weight:700; color:var(--crimson);">بطاقة آلية للطباعة</div>
+                  <div style="font-size:11px; color:var(--muted);">توثيق مسار تحركات الدوريات والبلاغات</div>
+                </div>
+                <img src="./assets/splash_emblem.png" alt="الشعار" style="width:38px; height:38px; object-fit:contain;" />
+              </div>
+              <div class="qr-canvas-wrap">
+                <canvas id="qrCanvas" width="200" height="200"></canvas>
+              </div>
+              <div class="qr-footer-bar">
+                <div id="qrCardNum" style="font-size:16px; font-weight:700;"></div>
+                <div id="qrCardType" style="font-size:13px; opacity:0.86;"></div>
+              </div>
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:12px;">
+              <button class="btn btn-navy btn-sm" onclick="downloadCardPng()">⬇️ حفظ صورة PNG</button>
+              <button class="btn btn-outline btn-sm" onclick="useGeneratedCardNow()">🚀 بدء مهمة بها</button>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-title">سجل البطاقات المُصدرة</div>
+            <div id="issuedCardsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section id="tab-settings" class="tab-pane">
+        <div class="card">
+          <div class="card-title">📱 تثبيت التطبيق على الآيفون</div>
+          <p style="margin:0; font-size:14px; color:var(--muted);">
+            افتح هذه الصفحة في متصفح <strong>Safari</strong> على الآيفون، ثم اضغط زر <strong>المشاركة (⬆️)</strong> واختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong> ليظهر كأيقونة تطبيق مستقل بشاشة كاملة.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">إعدادات إرسال التقارير بالبريد</div>
+          <p style="margin:0 0 8px; font-size:13.5px; color:var(--muted);">البريد المستلم للتقارير معتمد وثابت ولا يمكن تعديله:</p>
+          <div style="background:#F3F5F8; border:1px solid var(--border); padding:10px 12px; border-radius:10px; font-weight:700; direction:ltr; text-align:right;">
+            hanawy123@gmail.com
+          </div>
+          <p style="margin:8px 0 0; font-size:12.5px; color:var(--muted);">
+            تُرسل التقارير مباشرة عبر تطبيق البريد في الآيفون دون تخزين أي كلمة مرور بريد داخل التطبيق.
+          </p>
+        </div>
+
+        <div class="card">
+          <div class="card-title">مفتاح Google Maps Static API (اختياري)</div>
+          <p style="margin:0 0 8px; font-size:13px; color:var(--muted);">
+            خرائط المسار تعمل تلقائياً بدون أي مفتاح API. هذا الحقل اختياري تماماً.
+          </p>
+          <div class="field">
+            <input id="gmapsKeyInput" type="text" placeholder="AIza... (اختياري)" />
+          </div>
+          <button class="btn btn-outline btn-block btn-sm" onclick="saveGmapsKey()">حفظ المفتاح</button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">الخصوصية والأذونات</div>
+          <p style="margin:0; font-size:13.5px; color:var(--muted);">
+            التطبيق خالٍ تماماً من التحليلات والإعلانات ومكتبات التتبع. تُحفظ جميع البيانات محلياً على جهازك فقط، وتُستخدم الكاميرا لمسح QR فقط والموقع عند تسجيل مراحل المهمة الأربعة.
+          </p>
+        </div>
+
+        <div class="card" style="text-align:center;">
+          <img src="./assets/splash_emblem.png" alt="الشعار" style="width:62px; height:62px; object-fit:contain;" />
+          <div style="font-size:17px; font-weight:700; color:var(--navy); margin-top:6px;">توثيق مهمات الآليات</div>
+          <div style="font-size:13px; color:var(--muted);">الإصدار: 1.0.0 — iOS PWA Edition</div>
+          <div style="font-size:13.5px; font-weight:700; margin-top:4px;">حقوق التطوير: Hani Al-Qadiri (هاني القديري)</div>
+        </div>
+      </section>
+    </main>
+
+    <nav class="tabbar" aria-label="التنقل الرئيسي">
+      <button class="tab-btn active" data-tab="mission" onclick="switchTab('mission')">
+        <span class="ico">📋</span><span>المهمة</span>
+      </button>
+      <button class="tab-btn" data-tab="history" onclick="switchTab('history')">
+        <span class="ico">🗂️</span><span>السجل</span>
+      </button>
+      <button class="tab-btn" data-tab="cards" onclick="switchTab('cards')">
+        <span class="ico">🪪</span><span>بطاقات QR</span>
+      </button>
+      <button class="tab-btn" data-tab="settings" onclick="switchTab('settings')">
+        <span class="ico">⚙️</span><span>الإعدادات</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL: QR SCANNER -->
+  <div class="modal-backdrop" id="scannerModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>مسح بطاقة الآلية (QR)</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeScannerModal()">إغلاق</button>
+      </div>
+      <video id="scannerVideo" class="scanner-video" autoplay playsinline muted></video>
+      <p id="scannerHint" style="font-size:13.5px; color:var(--muted); margin:0 0 10px; text-align:center;">
+        وجّه الكاميرا نحو بطاقة QR الخاصة بالآلية.
+      </p>
+      <div class="btn-stack">
+        <label class="btn btn-navy btn-block btn-sm" style="cursor:pointer;">
+          🖼️ قراءة بطاقة QR من صورة / لقطة كاميرا
+          <input type="file" accept="image/*" capture="environment" style="display:none;" onchange="decodeQrFromImageFile(this)" />
+        </label>
+        <button class="btn btn-outline btn-block btn-sm" onclick="closeScannerModal(); openManualVehicleModal();">
+          إدخال رقم ونوع الآلية يدوياً بدلاً من الكاميرا
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: MANUAL VEHICLE -->
+  <div class="modal-backdrop" id="manualVehicleModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>إدخال بيانات الآلية</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('manualVehicleModal')">إغلاق</button>
+      </div>
+      <div class="field">
+        <label for="mvNum">رقم الآلية</label>
+        <input id="mvNum" type="text" placeholder="مثال: 12345" />
+      </div>
+      <div class="field">
+        <label for="mvType">نوع الآلية</label>
+        <input id="mvType" type="text" placeholder="مثال: دورية / شاحنة نقل" />
+      </div>
+      <button class="btn btn-primary btn-block" onclick="submitManualVehicle()">تأكيد وبدء المهمة</button>
+    </div>
+  </div>
+
+  <!-- MODAL: CONFIRM STAGE / GPS -->
+  <div class="modal-backdrop" id="stageConfirmModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="stageConfirmTitle">تأكيد تسجيل الحدث</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('stageConfirmModal')">إلغاء</button>
+      </div>
+      <p style="font-size:14px; color:var(--muted); margin-top:0;">
+        سيُحفظ موقعك الحالي والوقت والتاريخ وبصمة التحقق (SHA-256) ولا يمكن تعديلهما لاحقاً.
+      </p>
+      <div class="btn-stack">
+        <button class="btn btn-primary btn-block" onclick="confirmStageWithRealGps()">📍 التقاط موقع GPS الفعلي والتسجيل</button>
+        <button class="btn btn-ghost btn-block btn-sm" onclick="confirmStageWithSimulatedGps()">🧪 محاكاة موقع GPS في البحرين (للتجربة)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: CANCEL MISSION -->
+  <div class="modal-backdrop" id="cancelModal">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3>إلغاء المهمة الجارية</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('cancelModal')">رجوع</button>
+      </div>
+      <p style="font-size:13.5px; color:var(--muted); margin-top:0;">
+        يرجى كتابة سبب الإلغاء لتوثيقه في السجل. لا يمكن التراجع بعد الإلغاء.
+      </p>
+      <div class="field">
+        <label for="cancelReasonInput">سبب الإلغاء</label>
+        <textarea id="cancelReasonInput" rows="2" placeholder="اكتب سبباً واضحاً..."></textarea>
+      </div>
+      <button class="btn btn-danger btn-block" onclick="confirmCancelMission()">تأكيد الإلغاء</button>
+    </div>
+  </div>
+
+  <!-- MODAL: OFFICIAL PDF DASHBOARD REPORT -->
+  <div class="modal-backdrop" id="reportModal">
+    <div class="modal-sheet">
+      <div class="modal-header no-print">
+        <h3>ملخص التقرير وإرسال البريد</h3>
+        <button class="btn btn-ghost btn-sm" onclick="closeModal('reportModal')">إغلاق</button>
+      </div>
+      <div id="reportPrintableBody"></div>
+      <div class="btn-stack no-print" style="margin-top:14px;">
+        <button class="btn btn-primary btn-block" onclick="window.print()">🖨️ حفظ / طباعة تقرير لوحة المهمة (PDF)</button>
+        <button class="btn btn-navy btn-block" id="emailReportBtn" onclick="sendCurrentReportEmail()">✉️ إرسال التقرير بالبريد (hanawy123@gmail.com)</button>
+        <button class="btn btn-outline btn-block btn-sm" id="markSentBtn" onclick="markCurrentReportSent()">✅ تأكيد إتمام الإرسال</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const FIXED_EMAIL = 'hanawy123@gmail.com';
+    const STORAGE_KEY = 'vm_app_state_v1';
+    const STAGES = [
+      { key: 'depart', label: 'الخروج للمهمة', color: '#1B7F4B', simCoord: [26.2285, 50.5860] },
+      { key: 'arrive', label: 'الوصول للمهمة', color: '#14213D', simCoord: [26.1742, 50.5477] },
+      { key: 'leave',  label: 'الخروج من المهمة', color: '#C26A09', simCoord: [26.1746, 50.5482] },
+      { key: 'finish', label: 'الانتهاء من المهمة', color: '#8C1D2C', simCoord: [26.2281, 50.5855] }
+    ];
+
+    let state = loadState();
+    let pinUnlocked = false;
+    let pendingStageKey = null;
+    let viewingMissionId = null;
+    let scannerStream = null;
+    let scannerTimer = null;
+    let lastGeneratedCard = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (_) {}
+      return {
+        activeMission: null,
+        missions: [],
+        issuedCards: [],
+        kv: {}
+      };
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (_) {}
+    }
+
+    function toast(msg, type = '') {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.className = 'toast show ' + type;
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll('.tab-pane').forEach(p => p.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+      document.getElementById('tab-' + name).classList.add('active');
+      if (name === 'history') renderHistory();
+      if (name === 'cards') renderPinGate();
+      if (name === 'settings') {
+        document.getElementById('gmapsKeyInput').value = state.kv.google_maps_api_key || '';
+      }
+    }
+
+    function openModal(id) { document.getElementById(id).classList.add('open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+    // Crypto SHA-256 helper (Web Crypto with pure-JS fallback)
+    async function sha256Hex(str) {
+      if (window.crypto && crypto.subtle) {
+        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      // Simple deterministic fallback if subtle unavailable in insecure non-localhost context
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return ('00000000' + (h >>> 0).toString(16)).slice(-8).repeat(8);
+    }
+
+    function genUuid() {
+      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+      return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+        const r = Math.random() * 16 | 0;
+        return (c === 'x' ? r : (r & 0x3 | 0x8)).toString(16);
+      });
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return 'غير متاح';
+      const d = new Date(iso);
+      return d.toLocaleString('ar-BH', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function formatDurationMs(ms) {
+      if (ms == null || isNaN(ms)) return 'غير متاح';
+      const sec = Math.max(0, Math.floor(ms / 1000));
+      const h = Math.floor(sec / 3600);
+      const m = Math.floor((sec % 3600) / 60);
+      const s = sec % 60;
+      if (h > 0) return `${h} س ${m} د ${s} ث`;
+      if (m > 0) return `${m} د ${s} ث`;
+      return `${s} ث`;
+    }
+
+    function formatDistance(meters) {
+      if (meters == null || isNaN(meters)) return 'غير متاح';
+      return meters >= 1000 ? `${(meters / 1000).toFixed(2)} كم` : `${Math.round(meters)} متر`;
+    }
+
+    function haversineMeters(lat1, lon1, lat2, lon2) {
+      const R = 6371000;
+      const toRad = x => x * Math.PI / 180;
+      const dLat = toRad(lat2 - lat1);
+      const dLon = toRad(lon2 - lon1);
+      const a = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    function parseVehicleQr(raw) {
+      const t = (raw || '').trim();
+      if (!t) return null;
+      if (t.startsWith('{') && t.endsWith('}')) {
+        try {
+          const j = JSON.parse(t);
+          const num = (j.vehicle_number || j.vehicleNumber || j.number || '').toString().trim();
+          const type = (j.vehicle_type || j.vehicleType || j.vehicle || '').toString().trim();
+          if (num && type) return { rawQr: t, vehicleNumber: num, vehicleType: type };
+        } catch (_) {}
+      }
+      const parts = t.split(/[|;]/).map(s => s.trim()).filter(Boolean);
+      if (parts.length === 2) return { rawQr: t, vehicleNumber: parts[0], vehicleType: parts[1] };
+      return null;
+    }
+
+    // --- SCANNER (Safari iOS/iPadOS compatible via jsQR + photo fallback) ---
+    async function openScannerModal() {
+      openModal('scannerModal');
+      const video = document.getElementById('scannerVideo');
+      const hint = document.getElementById('scannerHint');
+      hint.textContent = 'وجّه الكاميرا نحو بطاقة QR الخاصة بالآلية.';
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          hint.textContent = 'الكاميرا الحية غير متاحة هنا؛ استخدم قراءة QR من صورة أو الإدخال اليدوي أدناه.';
+          return;
+        }
+        scannerStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' } },
+          audio: false
+        });
+        video.srcObject = scannerStream;
+        await video.play().catch(() => {});
+
+        const offCanvas = document.createElement('canvas');
+        const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+        const detector = ('BarcodeDetector' in window) ? new BarcodeDetector({ formats: ['qr_code'] }) : null;
+
+        scannerTimer = setInterval(async () => {
+          if (!scannerStream || video.readyState < 2 || !video.videoWidth) return;
+          try {
+            let rawValue = null;
+            if (detector) {
+              const codes = await detector.detect(video);
+              if (codes && codes.length) rawValue = codes[0].rawValue;
+            }
+            if (!rawValue && typeof jsQR === 'function') {
+              offCanvas.width = video.videoWidth;
+              offCanvas.height = video.videoHeight;
+              offCtx.drawImage(video, 0, 0, offCanvas.width, offCanvas.height);
+              const imgData = offCtx.getImageData(0, 0, offCanvas.width, offCanvas.height);
+              const code = jsQR(imgData.data, imgData.width, imgData.height, { inversionAttempts: 'dontInvert' });
+              if (code && code.data) rawValue = code.data;
+            }
+            if (rawValue) {
+              const parsed = parseVehicleQr(rawValue);
+              if (parsed) {
+                closeScannerModal();
+                startMission(parsed);
+              } else {
+                hint.textContent = 'هذه ليست بطاقة آلية صالحة';
+              }
+            }
+          } catch (_) {}
+        }, 320);
+      } catch (_) {
+        hint.textContent = 'تعذّر فتح الكاميرا المباشرة (يتطلب رابط HTTPS وإذن الكاميرا). يمكنك اختيار صورة البطاقة أو الإدخال اليدوي أدناه.';
+      }
+    }
+
+    function decodeQrFromImageFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const c = document.createElement('canvas');
+          c.width = img.width;
+          c.height = img.height;
+          const ctx = c.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+          const data = ctx.getImageData(0, 0, c.width, c.height);
+          const code = typeof jsQR === 'function' ? jsQR(data.data, data.width, data.height) : null;
+          if (!code || !code.data) {
+            toast('لم يتم العثور على رمز QR واضح في الصورة', 'error');
+            return;
+          }
+          const parsed = parseVehicleQr(code.data);
+          if (!parsed) {
+            toast('هذه ليست بطاقة آلية صالحة', 'error');
+            return;
+          }
+          closeScannerModal();
+          startMission(parsed);
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+      input.value = '';
+    }
+
+    function closeScannerModal() {
+      clearInterval(scannerTimer);
+      scannerTimer = null;
+      if (scannerStream) {
+        scannerStream.getTracks().forEach(t => t.stop());
+        scannerStream = null;
+      }
+      closeModal('scannerModal');
+    }
+
+    function openManualVehicleModal() {
+      document.getElementById('mvNum').value = '';
+      document.getElementById('mvType').value = '';
+      openModal('manualVehicleModal');
+    }
+
+    function submitManualVehicle() {
+      const num = document.getElementById('mvNum').value.trim();
+      const type = document.getElementById('mvType').value.trim();
+      if (!num || !type) { toast('يرجى إدخال رقم ونوع الآلية', 'error'); return; }
+      closeModal('manualVehicleModal');
+      startMission({
+        rawQr: JSON.stringify({ v: 1, type: 'vehicle_card', vehicle_number: num, vehicle_type: type }),
+        vehicleNumber: num,
+        vehicleType: type
+      });
+    }
+
+    function startDemoMission() {
+      startMission({
+        rawQr: JSON.stringify({ v: 1, type: 'vehicle_card', vehicle_number: '12345', vehicle_type: 'دورية ميدانية' }),
+        vehicleNumber: '12345',
+        vehicleType: 'دورية ميدانية'
+      });
+    }
+
+    function startMission(qr) {
+      if (state.activeMission) {
+        toast('توجد مهمة جارية بالفعل للآلية ' + state.activeMission.vehicleNumber, 'error');
+        return;
+      }
+      state.activeMission = {
+        id: genUuid(),
+        rawQr: qr.rawQr,
+        vehicleNumber: qr.vehicleNumber,
+        vehicleType: qr.vehicleType,
+        scannedAt: new Date().toISOString(),
+        status: 'IN_PROGRESS',
+        sendStatus: 'pending',
+        notes: '',
+        personnel: state.kv.lastPersonnel || null,
+        events: [],
+        trackPoints: [],
+        finalHash: null,
+        outboundRoadMeters: null,
+        returnRoadMeters: null,
+        totalRoadMeters: null,
+        routeGeometry: []
+      };
+      saveState();
+      renderMission();
+      switchTab('mission');
+      toast('تم بدء المهمة للآلية ' + qr.vehicleNumber, 'success');
+    }
+
+    function savePersonnel() {
+      const m = state.activeMission;
+      if (!m) return;
+      const rank = document.getElementById('pRank').value.trim();
+      const fullName = document.getElementById('pName').value.trim();
+      const personnelId = document.getElementById('pId').value.trim();
+      if (!rank) return toast('يرجى إدخال الرتبة', 'error');
+      if (!fullName) return toast('يرجى إدخال الاسم', 'error');
+      if (!/^\d+$/.test(personnelId)) return toast('الرقم التعريفي يجب أن يحتوي على أرقام فقط', 'error');
+      m.personnel = { rank, fullName, personnelId, savedAt: new Date().toISOString() };
+      state.kv.lastPersonnel = m.personnel;
+      saveState();
+      renderMission();
+      toast('تم حفظ البيانات بنجاح', 'success');
+    }
+
+    function renderMission() {
+      const m = state.activeMission;
+      document.getElementById('missionEmpty').style.display = m ? 'none' : 'block';
+      document.getElementById('missionActive').style.display = m ? 'block' : 'none';
+      document.getElementById('cancelTopBtn').style.display = m ? 'inline-block' : 'none';
+      if (!m) return;
+
+      document.getElementById('activeVehicleTitle').textContent = 'الآلية الحالية: ' + m.vehicleNumber;
+      document.getElementById('activeVehicleType').textContent = 'النوع: ' + m.vehicleType + '  •  وقت المسح: ' + formatDateTime(m.scannedAt);
+      document.getElementById('activeTrackInfo').textContent = `الأحداث المسجلة: ${m.events.length} / 4  •  نقاط GPS: ${m.trackPoints.length}`;
+      document.getElementById('missionProgressBar').style.width = `${(m.events.length / 4) * 100}%`;
+
+      if (m.personnel) {
+        if (!document.getElementById('pRank').value) document.getElementById('pRank').value = m.personnel.rank;
+        if (!document.getElementById('pName').value) document.getElementById('pName').value = m.personnel.fullName;
+        if (!document.getElementById('pId').value) document.getElementById('pId').value = m.personnel.personnelId;
+      }
+      document.getElementById('missionNotes').value = m.notes || '';
+
+      const recordedMap = Object.fromEntries(m.events.map(e => [e.eventType, e]));
+      const nextStage = STAGES.find(s => !recordedMap[s.key]);
+      const container = document.getElementById('stagesContainer');
+      container.innerHTML = '';
+
+      for (const stage of STAGES) {
+        const rec = recordedMap[stage.key];
+        const isNext = nextStage && nextStage.key === stage.key;
+        const div = document.createElement('div');
+        div.className = 'stage-item' + (rec ? ' done' : isNext ? ' next' : '');
+        div.innerHTML = `
+          <div class="stage-meta">
+            <div class="stage-name">${rec ? '✅' : isNext ? '📍' : '⚪'} ${stage.label}</div>
+            <div class="stage-sub">${
+              rec
+                ? `${formatDateTime(rec.recordedAt)} | ${rec.latitude.toFixed(5)}, ${rec.longitude.toFixed(5)} | الدقة ${rec.accuracyMeters.toFixed(0)} م`
+                : isNext
+                  ? 'اضغط تسجيل لالتقاط الموقع والوقت'
+                  : 'بانتظار إكمال المرحلة السابقة'
+            }</div>
+          </div>
+          ${isNext ? `<button class="btn btn-primary btn-sm" onclick="promptRecordStage('${stage.key}')">تسجيل</button>` : ''}
+        `;
+        container.appendChild(div);
+      }
+
+      document.getElementById('completeMissionBtn').disabled = m.events.length < 4;
+    }
+
+    function promptRecordStage(stageKey) {
+      const m = state.activeMission;
+      if (!m) return;
+      if (!m.personnel) {
+        toast('يرجى حفظ بيانات المنفّذ أولاً', 'error');
+        return;
+      }
+      pendingStageKey = stageKey;
+      const stage = STAGES.find(s => s.key === stageKey);
+      document.getElementById('stageConfirmTitle').textContent = 'هل تؤكد تسجيل ' + stage.label + '؟';
+      openModal('stageConfirmModal');
+    }
+
+    async function confirmStageWithRealGps() {
+      closeModal('stageConfirmModal');
+      if (!navigator.geolocation) {
+        toast('المتصفح لا يدعم GPS — استخدم المحاكاة للتجربة', 'error');
+        return;
+      }
+      document.getElementById('gpsBusyTag').style.display = 'inline';
+      navigator.geolocation.getCurrentPosition(
+        async (pos) => {
+          document.getElementById('gpsBusyTag').style.display = 'none';
+          const acc = pos.coords.accuracy || 15;
+          let lowAccepted = false;
+          if (acc > 20) {
+            const ok = confirm(`دقة الموقع الحالية هي ${acc.toFixed(1)} متر (أضعف من 20 متراً). هل تريد التسجيل رغم ضعف الدقة؟`);
+            if (!ok) return;
+            lowAccepted = true;
+          }
+          await saveStageEvent(pendingStageKey, {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+            accuracyMeters: acc,
+            lowAccuracyAccepted: lowAccepted,
+            simulated: false
+          });
+        },
+        (err) => {
+          document.getElementById('gpsBusyTag').style.display = 'none';
+          toast('تعذّر التقاط GPS الفعلي (' + err.message + '). يمكنك استخدام خيار المحاكاة للتجربة.', 'error');
+        },
+        { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
+      );
+    }
+
+    async function confirmStageWithSimulatedGps() {
+      closeModal('stageConfirmModal');
+      const stage = STAGES.find(s => s.key === pendingStageKey);
+      const jitter = () => (Math.random() - 0.5) * 0.0012;
+      await saveStageEvent(pendingStageKey, {
+        latitude: stage.simCoord[0] + jitter(),
+        longitude: stage.simCoord[1] + jitter(),
+        accuracyMeters: 6.4,
+        lowAccuracyAccepted: false,
+        simulated: true
+      });
+    }
+
+    async function saveStageEvent(stageKey, loc) {
+      const m = state.activeMission;
+      if (!m) return;
+      const prevHash = m.events.length === 0
+        ? await sha256Hex('GENESIS:' + m.id)
+        : m.events[m.events.length - 1].eventHash;
+      const nowIso = new Date().toISOString();
+      const payload = [
+        m.id, stageKey, nowIso,
+        loc.latitude.toFixed(6), loc.longitude.toFixed(6),
+        loc.accuracyMeters.toFixed(2), prevHash
+      ].join('|');
+      const eventHash = await sha256Hex(payload);
+
+      m.events.push({
+        eventType: stageKey,
+        recordedAt: nowIso,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracyMeters: loc.accuracyMeters,
+        lowAccuracyAccepted: loc.lowAccuracyAccepted,
+        simulated: loc.simulated,
+        prevHash,
+        eventHash
+      });
+      m.trackPoints.push({
+        recordedAt: nowIso,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+        accuracyMeters: loc.accuracyMeters
+      });
+
+      saveState();
+      renderMission();
+      const stage = STAGES.find(s => s.key === stageKey);
+      toast('تم حفظ الموقع (' + stage.label + ')', 'success');
+    }
+
+    async function queryOsrmLeg(a, b) {
+      try {
+        const url = `https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=simplified&geometries=geojson`;
+        const res = await fetch(url);
+        if (!res.ok) return null;
+        const data = await res.json();
+        if (data.routes && data.routes.length) {
+          const r = data.routes[0];
+          const coords = (r.geometry?.coordinates || []).map(c => [c[1], c[0]]);
+          return { meters: r.distance, geometry: coords };
+        }
+      } catch (_) {}
+      return null;
+    }
+
+    async function finalizeMission() {
+      const m = state.activeMission;
+      if (!m || m.events.length < 4) return;
+      m.notes = document.getElementById('missionNotes').value.trim();
+      toast('جارٍ حساب المسافة وإنشاء التقرير...');
+
+      const byKey = Object.fromEntries(m.events.map(e => [e.eventType, e]));
+      const outLeg = await queryOsrmLeg(byKey.depart, byKey.arrive);
+      const retLeg = await queryOsrmLeg(byKey.leave, byKey.finish);
+
+      m.outboundRoadMeters = outLeg ? outLeg.meters : null;
+      m.returnRoadMeters = retLeg ? retLeg.meters : null;
+      m.totalRoadMeters = (outLeg || retLeg) ? ((outLeg?.meters || 0) + (retLeg?.meters || 0)) : null;
+      m.routeGeometry = [
+        ...(outLeg ? outLeg.geometry : [[byKey.depart.latitude, byKey.depart.longitude], [byKey.arrive.latitude, byKey.arrive.longitude]]),
+        ...(retLeg ? retLeg.geometry : [[byKey.leave.latitude, byKey.leave.longitude], [byKey.finish.latitude, byKey.finish.longitude]])
+      ];
+
+      const finalPayload = [m.id, m.vehicleNumber, m.vehicleType, m.notes, ...m.events.map(e => e.eventHash)].join('|');
+      m.finalHash = await sha256Hex(finalPayload);
+      m.status = 'completed';
+      m.completedAt = new Date().toISOString();
+
+      state.missions.unshift(m);
+      state.activeMission = null;
+      saveState();
+
+      document.getElementById('pRank').value = '';
+      document.getElementById('pName').value = '';
+      document.getElementById('pId').value = '';
+      document.getElementById('missionNotes').value = '';
+      renderMission();
+      openReportModal(m.id);
+    }
+
+    function openCancelModal() {
+      document.getElementById('cancelReasonInput').value = '';
+      openModal('cancelModal');
+    }
+
+    function confirmCancelMission() {
+      const reason = document.getElementById('cancelReasonInput').value.trim();
+      if (reason.length < 3) return toast('يجب كتابة سبب واضح للإلغاء', 'error');
+      const m = state.activeMission;
+      if (!m) return;
+      m.status = 'cancelled';
+      m.cancelReason = reason;
+      state.missions.unshift(m);
+      state.activeMission = null;
+      saveState();
+      closeModal('cancelModal');
+      renderMission();
+      toast('تم إلغاء المهمة وتوثيق السبب في السجل');
+    }
+
+    // --- REPORT MODAL & ROUTE CANVAS ---
+    function computeMetrics(m) {
+      const e = Object.fromEntries((m.events || []).map(x => [x.eventType, x]));
+      const diff = (a, b) => (a && b) ? (new Date(b.recordedAt) - new Date(a.recordedAt)) : null;
+      const outS = (e.depart && e.arrive) ? haversineMeters(e.depart.latitude, e.depart.longitude, e.arrive.latitude, e.arrive.longitude) : null;
+      const retS = (e.leave && e.finish) ? haversineMeters(e.leave.latitude, e.leave.longitude, e.finish.latitude, e.finish.longitude) : null;
+      return {
+        outboundDuration: diff(e.depart, e.arrive),
+        stayDuration: diff(e.arrive, e.leave),
+        returnDuration: diff(e.leave, e.finish),
+        totalDuration: diff(e.depart, e.finish),
+        outboundStraight: outS,
+        returnStraight: retS,
+        totalStraight: (outS || 0) + (retS || 0) || null
+      };
+    }
+
+    function openReportModal(missionId) {
+      const m = state.missions.find(x => x.id === missionId);
+      if (!m) return;
+      viewingMissionId = missionId;
+      const metrics = computeMetrics(m);
+      const p = m.personnel;
+      const statusLabel = m.status === 'completed' ? 'مكتملة' : m.status === 'cancelled' ? 'ملغاة' : 'جارية';
+      const sendLabel = m.sendStatus === 'sent' ? 'مُرسلة' : 'بانتظار الإرسال';
+
+      const body = document.getElementById('reportPrintableBody');
+      body.innerHTML = `
+        <div style="background:var(--navy); color:#fff; padding:12px 14px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <div>
+            <div style="font-size:17px; font-weight:700;">تقرير تنفيذ مهمة - ${m.vehicleNumber}</div>
+            <div style="font-size:11.5px; opacity:0.82;">توثيق رسمي ميداني | لوحة متابعة المهمة</div>
+            <div style="font-size:11px; opacity:0.75;">الحالة: ${statusLabel} | الإرسال: ${sendLabel}</div>
+          </div>
+          <img src="./assets/splash_emblem.png" alt="الشعار" style="width:44px; height:44px; object-fit:contain;" />
+        </div>
+
+        <table class="report-table">
+          <tr><th>رقم الآلية</th><td>${m.vehicleNumber}</td><th>نوع الآلية</th><td>${m.vehicleType}</td></tr>
+          <tr><th>المنفّذ</th><td colspan="3">${p ? `${p.rank} / ${p.fullName} (الرقم التعريفي: ${p.personnelId})` : 'غير متوفر'}</td></tr>
+          <tr><th>المدة الكلية</th><td>${formatDurationMs(metrics.totalDuration)}</td><th>مدة البقاء</th><td>${formatDurationMs(metrics.stayDuration)}</td></tr>
+          <tr><th>المسافة على الطريق</th><td>${formatDistance(m.totalRoadMeters || metrics.totalStraight)}</td><th>مسافة خط مستقيم</th><td>${formatDistance(metrics.totalStraight)}</td></tr>
+        </table>
+
+        <div style="font-weight:700; color:var(--navy); margin:8px 0 4px;">خريطة مسار المركبة من البداية إلى النهاية:</div>
+        <canvas id="reportMapCanvas" class="map-canvas" width="640" height="300"></canvas>
+
+        <div style="font-weight:700; color:var(--navy); margin:10px 0 4px;">سجل الأحداث الأربعة وإحداثيات GPS:</div>
+        <table class="report-table">
+          <thead><tr><th>الحدث</th><th>الوقت</th><th>الإحداثيات</th><th>الدقة</th></tr></thead>
+          <tbody>
+            ${(m.events || []).map(ev => {
+              const st = STAGES.find(s => s.key === ev.eventType);
+              return `<tr>
+                <td>${st ? st.label : ev.eventType}</td>
+                <td>${formatDateTime(ev.recordedAt)}</td>
+                <td class="mono">${ev.latitude.toFixed(5)}, ${ev.longitude.toFixed(5)}</td>
+                <td>${ev.accuracyMeters.toFixed(1)} م</td>
+              </tr>`;
+            }).join('')}
+          </tbody>
+        </table>
+
+        ${m.notes ? `<div style="font-size:13px; margin-bottom:8px;"><strong>الملاحظات:</strong> ${m.notes}</div>` : ''}
+        ${m.cancelReason ? `<div style="font-size:13px; color:var(--danger); margin-bottom:8px;"><strong>سبب الإلغاء:</strong> ${m.cancelReason}</div>` : ''}
+
+        <div style="background:#F3F5F8; border:1px solid var(--crimson); border-radius:10px; padding:10px; font-size:12px;">
+          <div style="font-weight:700; color:var(--crimson);">ختم التوثيق والتحقق (SHA-256)</div>
+          <div class="mono">UUID: ${m.id}</div>
+          <div class="mono">SHA-256: ${m.finalHash || 'غير مكتمل'}</div>
+          <div style="color:var(--muted); margin-top:4px;">حقوق التطوير: Hani Al-Qadiri (هاني القديري)</div>
+        </div>
+      `;
+
+      document.getElementById('markSentBtn').style.display = m.sendStatus === 'sent' ? 'none' : 'inline-flex';
+      openModal('reportModal');
+      drawRouteCanvas('reportMapCanvas', m);
+    }
+
+    function drawRouteCanvas(canvasId, m) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.fillStyle = '#F2F5FA';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle map grid
+      ctx.strokeStyle = '#DCE3EE';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < W; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
+      for (let y = 0; y < H; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
+
+      const pts = (m.routeGeometry && m.routeGeometry.length)
+        ? m.routeGeometry
+        : (m.events || []).map(e => [e.latitude, e.longitude]);
+      if (!pts.length) return;
+
+      let minLat = pts[0][0], maxLat = pts[0][0], minLon = pts[0][1], maxLon = pts[0][1];
+      for (const [lat, lon] of pts) {
+        minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+        minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+      }
+      const pad = 42;
+      const spanLat = Math.max(maxLat - minLat, 0.002);
+      const spanLon = Math.max(maxLon - minLon, 0.002);
+      const proj = (lat, lon) => [
+        pad + ((lon - minLon) / spanLon) * (W - pad * 2),
+        H - pad - ((lat - minLat) / spanLat) * (H - pad * 2)
+      ];
+
+      // Polyline
+      ctx.strokeStyle = '#8C1D2C';
+      ctx.lineWidth = 4;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      pts.forEach(([lat, lon], i) => {
+        const [x, y] = proj(lat, lon);
+        if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+      });
+      ctx.stroke();
+
+      // Event markers
+      (m.events || []).forEach((ev, idx) => {
+        const st = STAGES.find(s => s.key === ev.eventType);
+        const [x, y] = proj(ev.latitude, ev.longitude);
+        ctx.fillStyle = '#fff';
+        ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = st ? st.color : '#14213D';
+        ctx.beginPath(); ctx.arc(x, y, 8.5, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(String(idx + 1), x, y);
+      });
+    }
+
+    function sendCurrentReportEmail() {
+      const m = state.missions.find(x => x.id === viewingMissionId);
+      if (!m) return;
+      const metrics = computeMetrics(m);
+      const p = m.personnel;
+      const subject = `تقرير تنفيذ مهمة - ${m.vehicleNumber} (${m.vehicleType})`;
+      const body = [
+        'السلام عليكم ورحمة الله وبركاته،',
+        '',
+        'مرفق تقرير تنفيذ مهمة آلية (لوحة متابعة PDF):',
+        `- رقم الآلية: ${m.vehicleNumber}`,
+        `- نوع الآلية: ${m.vehicleType}`,
+        `- المنفّذ: ${p ? `${p.rank} / ${p.fullName} (الرقم التعريفي: ${p.personnelId})` : 'غير متوفر'}`,
+        `- المدة الكلية للمهمة: ${formatDurationMs(metrics.totalDuration)}`,
+        `- إجمالي المسافة: ${formatDistance(m.totalRoadMeters || metrics.totalStraight)}`,
+        `- بصمة التحقق (SHA-256): ${m.finalHash || 'غير متاح'}`,
+        m.notes ? `- الملاحظات: ${m.notes}` : ''
+      ].filter(Boolean).join('\n');
+
+      if (navigator.share) {
+        navigator.share({ title: subject, text: body }).catch(() => {
+          window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        });
+      } else {
+        window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      }
+    }
+
+    function markCurrentReportSent() {
+      const m = state.missions.find(x => x.id === viewingMissionId);
+      if (!m) return;
+      m.sendStatus = 'sent';
+      m.sentAt = new Date().toISOString();
+      saveState();
+      openReportModal(m.id);
+      renderHistory();
+      toast('تم إرسال التقرير بنجاح', 'success');
+    }
+
+    // --- HISTORY ---
+    function renderHistory() {
+      const q = (document.getElementById('historySearch').value || '').trim().toLowerCase();
+      const items = state.missions.filter(m =>
+        !q ||
+        m.vehicleNumber.toLowerCase().includes(q) ||
+        m.vehicleType.toLowerCase().includes(q) ||
+        (m.notes || '').toLowerCase().includes(q)
+      );
+      const list = document.getElementById('historyList');
+      if (!items.length) {
+        list.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">لا توجد مهمات مسجلة حتى الآن.</div>`;
+        return;
+      }
+      list.innerHTML = items.map(m => {
+        const badgeCls = m.status === 'completed' ? 'badge-done' : 'badge-cancel';
+        const statusTxt = m.status === 'completed' ? 'مكتملة' : 'ملغاة';
+        const sendTxt = m.sendStatus === 'sent' ? 'مُرسلة' : 'بانتظار الإرسال';
+        return `
+          <div class="history-item" onclick="openReportModal('${m.id}')">
+            <div>
+              <div style="font-size:16px; font-weight:700; color:var(--navy);">آلية ${m.vehicleNumber} — ${m.vehicleType}</div>
+              <div style="font-size:12.5px; color:var(--muted);">${formatDateTime(m.scannedAt)} • ${sendTxt}</div>
+            </div>
+            <span class="badge ${badgeCls}">${statusTxt}</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- PIN GATE & QR CARD GENERATOR ---
+    function renderPinGate() {
+      const hasPin = Boolean(state.kv.pin_hash);
+      document.getElementById('pinGateCard').style.display = pinUnlocked ? 'none' : 'block';
+      document.getElementById('cardGeneratorBody').style.display = pinUnlocked ? 'block' : 'none';
+      if (!pinUnlocked) {
+        document.getElementById('pinGateTitle').textContent = hasPin ? 'إدخال الرقم السري' : 'تعيين الرقم السري';
+        document.getElementById('pinGateDesc').textContent = hasPin
+          ? 'أدخل الرقم السري لفتح شاشة إنشاء بطاقات الآليات.'
+          : 'عيّن رقماً سرياً لحماية شاشة إنشاء بطاقات الآليات. يُحفظ مجزّأً بملح (SHA-256) ولا يُخزّن نصاً صريحاً.';
+        document.getElementById('pinConfirmWrap').style.display = hasPin ? 'none' : 'block';
+        document.getElementById('pinSubmitBtn').textContent = hasPin ? 'دخول' : 'حفظ الرقم السري والدخول';
+      } else {
+        renderIssuedCards();
+      }
+    }
+
+    async function handlePinSubmit() {
+      const pin = document.getElementById('pinInput').value.trim();
+      if (!/^\d{4,8}$/.test(pin)) return toast('يجب أن يتكون الرقم السري من 4 إلى 8 أرقام', 'error');
+      if (!state.kv.pin_hash) {
+        const confirmPin = document.getElementById('pinConfirm').value.trim();
+        if (pin !== confirmPin) return toast('الرقمان السريان غير متطابقين', 'error');
+        const salt = genUuid().slice(0, 12);
+        const hash = await sha256Hex(salt + ':' + pin);
+        state.kv.pin_hash = `${salt}:${hash}`;
+        saveState();
+        pinUnlocked = true;
+        renderPinGate();
+        toast('تم حفظ الرقم السري بنجاح', 'success');
+      } else {
+        const [salt, expected] = state.kv.pin_hash.split(':');
+        const actual = await sha256Hex(salt + ':' + pin);
+        if (actual === expected) {
+          pinUnlocked = true;
+          renderPinGate();
+        } else {
+          toast('الرقم السري غير صحيح', 'error');
+        }
+      }
+      document.getElementById('pinInput').value = '';
+      document.getElementById('pinConfirm').value = '';
+    }
+
+    function generateVehicleCard() {
+      const num = document.getElementById('cgNumber').value.trim();
+      const type = document.getElementById('cgType').value.trim();
+      if (!num) return toast('يرجى إدخال رقم الآلية', 'error');
+      if (!type) return toast('يرجى إدخال نوع الآلية', 'error');
+
+      const dup = state.issuedCards.some(c => c.vehicleNumber === num);
+      if (dup && !confirm('تم إصدار بطاقة مسبقاً لرقم الآلية هذا. هل تريد المتابعة وإصدار بطاقة جديدة؟')) return;
+
+      const card = { vehicleNumber: num, vehicleType: type, issuedAt: new Date().toISOString() };
+      state.issuedCards.unshift(card);
+      saveState();
+      showCardPreview(card);
+      renderIssuedCards();
+      toast('تم إنشاء بطاقة الآلية بنجاح', 'success');
+    }
+
+    function showCardPreview(card) {
+      lastGeneratedCard = card;
+      const payload = JSON.stringify({
+        v: 1,
+        type: 'vehicle_card',
+        vehicle_number: card.vehicleNumber,
+        vehicle_type: card.vehicleType
+      });
+      document.getElementById('cardPreviewWrap').style.display = 'block';
+      document.getElementById('qrCardNum').textContent = 'رقم الآلية: ' + card.vehicleNumber;
+      document.getElementById('qrCardType').textContent = 'النوع: ' + card.vehicleType;
+
+      const canvas = document.getElementById('qrCanvas');
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      if (typeof qrcode === 'function') {
+        const qr = qrcode(0, 'H');
+        qr.addData(payload);
+        qr.make();
+        const count = qr.getModuleCount();
+        const pad = 12;
+        const cell = (canvas.width - pad * 2) / count;
+        ctx.fillStyle = '#14213D';
+        for (let r = 0; r < count; r++) {
+          for (let c = 0; c < count; c++) {
+            if (qr.isDark(r, c)) {
+              ctx.fillRect(Math.floor(pad + c * cell), Math.floor(pad + r * cell), Math.ceil(cell), Math.ceil(cell));
+            }
+          }
+        }
+      }
+    }
+
+    function downloadCardPng() {
+      if (!lastGeneratedCard) return;
+      const canvas = document.getElementById('qrCanvas');
+      const link = document.createElement('a');
+      link.download = `vehicle_card_${lastGeneratedCard.vehicleNumber}.png`;
+      link.href = canvas.toDataURL('image/png');
+      link.click();
+      toast('تم حفظ البطاقة PNG', 'success');
+    }
+
+    function useGeneratedCardNow() {
+      if (!lastGeneratedCard) return;
+      startMission({
+        rawQr: JSON.stringify({ v: 1, type: 'vehicle_card', vehicle_number: lastGeneratedCard.vehicleNumber, vehicle_type: lastGeneratedCard.vehicleType }),
+        vehicleNumber: lastGeneratedCard.vehicleNumber,
+        vehicleType: lastGeneratedCard.vehicleType
+      });
+    }
+
+    function renderIssuedCards() {
+      const list = document.getElementById('issuedCardsList');
+      if (!state.issuedCards.length) {
+        list.innerHTML = `<div style="color:var(--muted); font-size:13.5px;">لم تُصدر أي بطاقة حتى الآن.</div>`;
+        return;
+      }
+      list.innerHTML = state.issuedCards.map((c, idx) => `
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid var(--border); cursor:pointer;" onclick="showCardPreview(state.issuedCards[${idx}])">
+          <div>
+            <div style="font-weight:700;">آلية ${c.vehicleNumber} — ${c.vehicleType}</div>
+            <div style="font-size:12px; color:var(--muted);">${formatDateTime(c.issuedAt)}</div>
+          </div>
+          <span style="font-size:18px;">🪪</span>
+        </div>
+      `).join('');
+    }
+
+    function saveGmapsKey() {
+      const val = document.getElementById('gmapsKeyInput').value.trim();
+      if (!val) {
+        delete state.kv.google_maps_api_key;
+        toast('تم مسح المفتاح؛ سيُستخدم رسم خرائط الشوارع المجانية تلقائياً.');
+      } else {
+        state.kv.google_maps_api_key = val;
+        toast('تم حفظ مفتاح Google Maps Static API بنجاح.', 'success');
+      }
+      saveState();
+    }
+
+    // Register Service Worker when served over HTTP(S)
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    renderMission();
+  </script>
+</body>
+</html>
