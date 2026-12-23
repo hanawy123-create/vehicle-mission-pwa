@@ -13,6 +13,7 @@
   <link rel="apple-touch-icon" href="./assets/splash_emblem.png" />
   <script src="./assets/qrcode.js"></script>
   <script src="./assets/jsQR.js"></script>
+  <script src="./assets/jspdf.umd.min.js"></script>
   <style>
     @font-face {
       font-family: 'Amiri';
@@ -696,6 +697,31 @@
       align-items: center;
     }
 
+    /* Instant Email & PDF Ready Banner */
+    .auto-email-banner {
+      display: none;
+      background: linear-gradient(135deg, #0E172B 0%, #1B3A5C 100%);
+      color: #FFFFFF;
+      border: 1.5px solid var(--gold);
+      border-radius: 14px;
+      padding: 13px 14px;
+      margin-bottom: 12px;
+      box-shadow: 0 8px 20px rgba(20, 33, 61, 0.16);
+    }
+    .auto-email-banner.visible { display: block; }
+    .auto-email-banner-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      color: #FDE68A;
+    }
+    .auto-email-banner-sub {
+      font-size: 12.8px;
+      color: rgba(255, 255, 255, 0.9);
+      margin-bottom: 10px;
+      line-height: 1.5;
+    }
+
     /* Bottom iOS Tab Bar */
     .tabbar {
       position: fixed;
@@ -963,8 +989,8 @@
               <label for="missionNotes">ملاحظات اختيارية</label>
               <textarea id="missionNotes" rows="3" placeholder="أدخل أي ملاحظات متعلقة بالمهمة (اختياري)"></textarea>
             </div>
-            <button id="completeMissionBtn" class="btn btn-primary btn-block" disabled onclick="finalizeMission()">
-              📄 إكمال إنشاء التقرير والإرسال (PDF)
+            <button id="completeMissionBtn" class="btn btn-primary btn-block" disabled onclick="finalizeMission(true)">
+              ✉️ إنهاء المهمة وإرسال لوحة المهمة (PDF) والتقرير المفصل بالبريد
             </button>
           </div>
         </div>
@@ -1033,7 +1059,7 @@
         <h3 id="stageConfirmTitle">تأكيد تسجيل الحدث</h3>
         <button class="btn btn-ghost btn-sm" onclick="closeModal('stageConfirmModal')">إلغاء</button>
       </div>
-      <p style="font-size:14px; color:var(--muted); margin-top:0;">
+      <p id="stageConfirmDesc" style="font-size:14px; color:var(--muted); margin-top:0;">
         سيُحفظ موقعك الحالي والوقت والتاريخ وبصمة التحقق (SHA-256) ولا يمكن تعديلهما لاحقاً.
       </p>
       <div class="btn-stack">
@@ -1100,13 +1126,26 @@
   <div class="modal-backdrop" id="reportModal">
     <div class="modal-sheet">
       <div class="modal-header no-print">
-        <h3>ملخص التقرير وإرسال البريد</h3>
+        <h3>لوحة المهمة (PDF) والتقرير المفصل</h3>
         <button class="btn btn-ghost btn-sm" onclick="closeModal('reportModal')">إغلاق</button>
+      </div>
+      <div id="autoEmailBanner" class="auto-email-banner no-print">
+        <div class="auto-email-banner-title">✅ لوحة المهمة (PDF) والتقرير المفصل جاهزان للإرسال</div>
+        <div id="autoEmailBannerSub" class="auto-email-banner-sub">
+          اضغط الزر أدناه لفتح البريد مباشرةً مع إرفاق ملف لوحة المهمة (PDF) والتقرير المفصل إلى hanawy123@gmail.com.
+        </div>
+        <button class="btn btn-primary btn-block" onclick="sendCurrentReportEmail(false)">
+          ✉️ إرسال لوحة المهمة (PDF) + التقرير المفصل الآن
+        </button>
       </div>
       <div id="reportPrintableBody"></div>
       <div class="btn-stack no-print" style="margin-top:14px;">
-        <button class="btn btn-primary btn-block" onclick="window.print()">🖨️ حفظ / طباعة تقرير لوحة المهمة (PDF)</button>
-        <button class="btn btn-navy btn-block" id="emailReportBtn" onclick="sendCurrentReportEmail()">✉️ إرسال التقرير بالبريد (hanawy123@gmail.com)</button>
+        <button class="btn btn-primary btn-block" id="emailReportBtn" onclick="sendCurrentReportEmail(false)">✉️ إرسال لوحة المهمة (PDF) + التقرير المفصل (hanawy123@gmail.com)</button>
+        <button class="btn btn-navy btn-block" onclick="openDirectMailto()">📧 فتح تطبيق البريد مباشرةً بالتقرير المفصل</button>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+          <button class="btn btn-outline btn-sm" onclick="downloadCurrentReportPdf()">⬇️ تنزيل ملف PDF</button>
+          <button class="btn btn-outline btn-sm" onclick="window.print()">🖨️ طباعة اللوحة</button>
+        </div>
         <button class="btn btn-outline btn-block btn-sm" id="markSentBtn" onclick="markCurrentReportSent()">✅ تأكيد إتمام الإرسال</button>
       </div>
     </div>
@@ -1430,6 +1469,7 @@
       for (const stage of STAGES) {
         const rec = recordedMap[stage.key];
         const isNext = nextStage && nextStage.key === stage.key;
+        const isFinish = stage.key === 'finish';
         const div = document.createElement('div');
         div.className = 'stage-item' + (rec ? ' done' : isNext ? ' next' : '');
         div.innerHTML = `
@@ -1439,11 +1479,11 @@
               rec
                 ? `${formatDateTime(rec.recordedAt)} | ${rec.latitude.toFixed(5)}, ${rec.longitude.toFixed(5)} | الدقة ${rec.accuracyMeters.toFixed(0)} م`
                 : isNext
-                  ? 'اضغط تسجيل لالتقاط الموقع والوقت'
+                  ? (isFinish ? 'اضغط لإنهاء المهمة وإرسال لوحة المهمة (PDF) والتقرير المفصل بالبريد مباشرة' : 'اضغط تسجيل لالتقاط الموقع والوقت')
                   : 'بانتظار إكمال المرحلة السابقة'
             }</div>
           </div>
-          ${isNext ? `<button class="btn btn-primary btn-sm" onclick="promptRecordStage('${stage.key}')">تسجيل</button>` : ''}
+          ${isNext ? `<button class="btn btn-primary btn-sm" onclick="promptRecordStage('${stage.key}')">${isFinish ? 'انتهاء وإرسال' : 'تسجيل'}</button>` : ''}
         `;
         container.appendChild(div);
       }
@@ -1461,6 +1501,12 @@
       pendingStageKey = stageKey;
       const stage = STAGES.find(s => s.key === stageKey);
       document.getElementById('stageConfirmTitle').textContent = 'هل تؤكد تسجيل ' + stage.label + '؟';
+      const desc = document.getElementById('stageConfirmDesc');
+      if (desc) {
+        desc.textContent = stageKey === 'finish'
+          ? 'سيُحفظ موقع ووقت انتهاء المهمة، ثم يُنشأ ملف لوحة المهمة (PDF) مع التقرير المفصل ويُرسل مباشرة عبر البريد الإلكتروني إلى ' + FIXED_EMAIL + '.'
+          : 'سيُحفظ موقعك الحالي والوقت والتاريخ وبصمة التحقق (SHA-256) ولا يمكن تعديلهما لاحقاً.';
+      }
       openModal('stageConfirmModal');
     }
 
@@ -1641,6 +1687,9 @@
     async function saveStageEvent(stageKey, loc) {
       const m = state.activeMission;
       if (!m) return;
+      const notesEl = document.getElementById('missionNotes');
+      if (notesEl) m.notes = notesEl.value.trim();
+
       const prevHash = m.events.length === 0
         ? await sha256Hex('GENESIS:' + m.id)
         : m.events[m.events.length - 1].eventHash;
@@ -1674,12 +1723,19 @@
       renderMission();
       const stage = STAGES.find(s => s.key === stageKey);
       toast('تم حفظ الموقع (' + stage.label + ')', 'success');
+
+      if (stageKey === 'finish' && m.events.length >= 4) {
+        await finalizeMission(true);
+      }
     }
 
     async function queryOsrmLeg(a, b) {
       try {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5000);
         const url = `https://router.project-osrm.org/route/v1/driving/${a.longitude},${a.latitude};${b.longitude},${b.latitude}?overview=simplified&geometries=geojson`;
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: controller.signal });
+        clearTimeout(timer);
         if (!res.ok) return null;
         const data = await res.json();
         if (data.routes && data.routes.length) {
@@ -1691,15 +1747,18 @@
       return null;
     }
 
-    async function finalizeMission() {
+    async function finalizeMission(autoSendEmail = false) {
       const m = state.activeMission;
       if (!m || m.events.length < 4) return;
-      m.notes = document.getElementById('missionNotes').value.trim();
-      toast('جارٍ حساب المسافة وإنشاء التقرير...');
+      const notesEl = document.getElementById('missionNotes');
+      if (notesEl) m.notes = notesEl.value.trim();
+      toast('جارٍ تجهيز لوحة المهمة (PDF) والتقرير المفصل للإرسال بالبريد...');
 
       const byKey = Object.fromEntries(m.events.map(e => [e.eventType, e]));
-      const outLeg = await queryOsrmLeg(byKey.depart, byKey.arrive);
-      const retLeg = await queryOsrmLeg(byKey.leave, byKey.finish);
+      const [outLeg, retLeg] = await Promise.all([
+        queryOsrmLeg(byKey.depart, byKey.arrive),
+        queryOsrmLeg(byKey.leave, byKey.finish)
+      ]);
 
       m.outboundRoadMeters = outLeg ? outLeg.meters : null;
       m.returnRoadMeters = retLeg ? retLeg.meters : null;
@@ -1721,9 +1780,13 @@
       document.getElementById('pRank').value = '';
       document.getElementById('pName').value = '';
       document.getElementById('pId').value = '';
-      document.getElementById('missionNotes').value = '';
+      if (notesEl) notesEl.value = '';
       renderMission();
-      openReportModal(m.id);
+
+      await openReportModal(m.id);
+      if (autoSendEmail) {
+        await sendCurrentReportEmail(true);
+      }
     }
 
     function openCancelModal() {
@@ -1763,21 +1826,29 @@
       };
     }
 
-    function openReportModal(missionId) {
+    let currentReportPdfFile = null;
+    let currentReportPdfMissionId = null;
+
+    async function openReportModal(missionId) {
       const m = state.missions.find(x => x.id === missionId);
       if (!m) return;
       viewingMissionId = missionId;
+      currentReportPdfFile = null;
+      currentReportPdfMissionId = missionId;
       const metrics = computeMetrics(m);
       const p = m.personnel;
       const statusLabel = m.status === 'completed' ? 'مكتملة' : m.status === 'cancelled' ? 'ملغاة' : 'جارية';
       const sendLabel = m.sendStatus === 'sent' ? 'مُرسلة' : 'بانتظار الإرسال';
 
+      const autoBanner = document.getElementById('autoEmailBanner');
+      if (autoBanner) autoBanner.classList.remove('visible');
+
       const body = document.getElementById('reportPrintableBody');
       body.innerHTML = `
         <div style="background:var(--navy); color:#fff; padding:12px 14px; border-radius:12px; display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
           <div>
-            <div style="font-size:17px; font-weight:700;">تقرير تنفيذ مهمة - ${m.vehicleNumber}</div>
-            <div style="font-size:11.5px; opacity:0.82;">توثيق رسمي ميداني | لوحة متابعة المهمة</div>
+            <div style="font-size:17px; font-weight:700;">MASAR — تقرير تنفيذ مهمة (${m.vehicleNumber})</div>
+            <div style="font-size:11.5px; opacity:0.82;">توثيق رسمي ميداني | لوحة متابعة المهمة (PDF)</div>
             <div style="font-size:11px; opacity:0.75;">الحالة: ${statusLabel} | الإرسال: ${sendLabel}</div>
           </div>
           <img src="./assets/splash_emblem.png" alt="الشعار" style="width:44px; height:44px; object-fit:contain;" />
@@ -1787,6 +1858,7 @@
           <tr><th>رقم الآلية</th><td>${m.vehicleNumber}</td><th>نوع الآلية</th><td>${m.vehicleType}</td></tr>
           <tr><th>المنفّذ</th><td colspan="3">${p ? `${p.rank} / ${p.fullName} (الرقم التعريفي: ${p.personnelId})` : 'غير متوفر'}</td></tr>
           <tr><th>المدة الكلية</th><td>${formatDurationMs(metrics.totalDuration)}</td><th>مدة البقاء</th><td>${formatDurationMs(metrics.stayDuration)}</td></tr>
+          <tr><th>مدة الذهاب</th><td>${formatDurationMs(metrics.outboundDuration)}</td><th>مدة العودة</th><td>${formatDurationMs(metrics.returnDuration)}</td></tr>
           <tr><th>المسافة على الطريق</th><td>${formatDistance(m.totalRoadMeters || metrics.totalStraight)}</td><th>مسافة خط مستقيم</th><td>${formatDistance(metrics.totalStraight)}</td></tr>
         </table>
 
@@ -1839,7 +1911,11 @@
 
       document.getElementById('markSentBtn').style.display = m.sendStatus === 'sent' ? 'none' : 'inline-flex';
       openModal('reportModal');
-      drawRouteCanvas('reportMapCanvas', m);
+      await drawRouteCanvas('reportMapCanvas', m);
+      try {
+        currentReportPdfFile = await buildMissionPdfFile(m, metrics);
+        currentReportPdfMissionId = m.id;
+      } catch (_) {}
     }
 
     // --- LIVE STREETS & LANDMARKS MAP ENGINE (Web Mercator OSM / Esri / Hybrid Satellite) ---
@@ -1860,10 +1936,16 @@
       refreshVisibleMaps();
     }
 
-    function refreshVisibleMaps() {
+    async function refreshVisibleMaps() {
       if (viewingMissionId) {
         const m = state.missions.find(x => x.id === viewingMissionId);
-        if (m) drawRouteCanvas('reportMapCanvas', m);
+        if (m) {
+          await drawRouteCanvas('reportMapCanvas', m);
+          try {
+            currentReportPdfFile = await buildMissionPdfFile(m, computeMetrics(m));
+            currentReportPdfMissionId = m.id;
+          } catch (_) {}
+        }
       }
     }
 
@@ -2117,32 +2199,533 @@
       }
     }
 
-    function sendCurrentReportEmail() {
-      const m = state.missions.find(x => x.id === viewingMissionId);
-      if (!m) return;
-      const metrics = computeMetrics(m);
+    let cachedEmblemImg = null;
+    function loadEmblemImage() {
+      if (cachedEmblemImg) return Promise.resolve(cachedEmblemImg);
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => { cachedEmblemImg = img; resolve(img); };
+        img.onerror = () => resolve(null);
+        img.src = './assets/splash_emblem.png';
+      });
+    }
+
+    function buildDetailedEmailReport(m, metrics) {
       const p = m.personnel;
-      const subject = `تقرير تنفيذ مهمة - ${m.vehicleNumber} (${m.vehicleType})`;
+      const statusLabel = m.status === 'completed' ? 'مكتملة' : m.status === 'cancelled' ? 'ملغاة' : 'جارية';
+      const subject = `MASAR | تقرير تنفيذ مهمة - ${m.vehicleNumber} (${m.vehicleType})`;
+
+      const stageLines = STAGES.map((st, idx) => {
+        const ev = (m.events || []).find(x => x.eventType === st.key);
+        if (!ev) return `${idx + 1}) ${st.label}: غير مسجل`;
+        const lat = ev.latitude.toFixed(6);
+        const lon = ev.longitude.toFixed(6);
+        return [
+          `${idx + 1}) ${st.label}:`,
+          `   • الوقت والتاريخ: ${formatDateTime(ev.recordedAt)}`,
+          `   • الإحداثيات (GPS): ${lat}, ${lon} (الدقة: ${ev.accuracyMeters.toFixed(1)} متر)`,
+          `   • الموقع على الخريطة: https://maps.google.com/?q=${lat},${lon}`
+        ].join('\n');
+      });
+
       const body = [
         'السلام عليكم ورحمة الله وبركاته،',
         '',
-        'مرفق تقرير تنفيذ مهمة آلية (لوحة متابعة PDF):',
-        `- رقم الآلية: ${m.vehicleNumber}`,
-        `- نوع الآلية: ${m.vehicleType}`,
-        `- المنفّذ: ${p ? `${p.rank} / ${p.fullName} (الرقم التعريفي: ${p.personnelId})` : 'غير متوفر'}`,
-        `- المدة الكلية للمهمة: ${formatDurationMs(metrics.totalDuration)}`,
-        `- إجمالي المسافة: ${formatDistance(m.totalRoadMeters || metrics.totalStraight)}`,
-        `- بصمة التحقق (SHA-256): ${m.finalHash || 'غير متاح'}`,
-        m.notes ? `- الملاحظات: ${m.notes}` : ''
-      ].filter(Boolean).join('\n');
+        'مرفق لوحة متابعة المهمة (PDF) والتقرير الميداني المفصل الصادر عن تطبيق MASAR:',
+        '========================================',
+        '【أولاً: بيانات الآلية والمنفّذ】',
+        `• رقم الآلية: ${m.vehicleNumber}`,
+        `• نوع الآلية: ${m.vehicleType}`,
+        `• حالة المهمة: ${statusLabel}`,
+        `• وقت مسح بطاقة الآلية: ${formatDateTime(m.scannedAt)}`,
+        `• وقت اكتمال المهمة: ${formatDateTime(m.completedAt || (m.events?.slice(-1)[0]?.recordedAt))}`,
+        `• المنفّذ: ${p ? `${p.rank} / ${p.fullName}` : 'غير متوفر'}`,
+        `• الرقم التعريفي: ${p ? p.personnelId : 'غير متوفر'}`,
+        '',
+        '【ثانياً: ملخص المدد الزمنية】',
+        `• مدة الذهاب (خروج ← وصول): ${formatDurationMs(metrics.outboundDuration)}`,
+        `• مدة البقاء في الموقع (وصول ← مغادرة): ${formatDurationMs(metrics.stayDuration)}`,
+        `• مدة العودة (مغادرة ← انتهاء): ${formatDurationMs(metrics.returnDuration)}`,
+        `• المدة الكلية للمهمة: ${formatDurationMs(metrics.totalDuration)}`,
+        '',
+        '【ثالثاً: ملخص المسافات المقطوعة】',
+        `• مسافة الذهاب (على الطريق): ${formatDistance(m.outboundRoadMeters || metrics.outboundStraight)}`,
+        `• مسافة العودة (على الطريق): ${formatDistance(m.returnRoadMeters || metrics.returnStraight)}`,
+        `• إجمالي المسافة على الطريق: ${formatDistance(m.totalRoadMeters || metrics.totalStraight)}`,
+        `• إجمالي المسافة خط مستقيم: ${formatDistance(metrics.totalStraight)}`,
+        '',
+        '【رابعاً: سجل المراحل الأربعة وإحداثيات GPS】',
+        ...stageLines,
+        '',
+        '【خامساً: الملاحظات الميدانية】',
+        m.notes ? `• ${m.notes}` : '• لا توجد ملاحظات إضافية.',
+        m.cancelReason ? `• سبب الإلغاء: ${m.cancelReason}` : '',
+        '',
+        '【سادساً: ختم التوثيق والتحقق (SHA-256)】',
+        `• معرف المهمة (UUID): ${m.id}`,
+        `• بصمة التحقق (SHA-256): ${m.finalHash || 'غير متاح'}`,
+        `• البريد المستلم المعتمد: ${FIXED_EMAIL}`,
+        '========================================',
+        'تطبيق MASAR — توثيق مسار تحركات الدوريات والبلاغات',
+        'حقوق التطوير: Hani Al-Qadiri (هاني القديري)'
+      ].filter(line => line !== '').join('\n');
 
-      if (navigator.share) {
-        navigator.share({ title: subject, text: body }).catch(() => {
-          window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-        });
-      } else {
-        window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      return { subject, body };
+    }
+
+    function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const candidate = current ? `${current} ${word}` : word;
+        if (ctx.measureText(candidate).width <= maxWidth) {
+          current = candidate;
+        } else {
+          if (current) lines.push(current);
+          current = word;
+          if (lines.length >= maxLines - 1) break;
+        }
       }
+      if (current && lines.length < maxLines) lines.push(current);
+      return lines.length ? lines : ['—'];
+    }
+
+    async function buildMissionPdfFile(m, metrics) {
+      if (document.fonts && document.fonts.ready) {
+        try { await document.fonts.ready; } catch (_) {}
+      }
+      const emblem = await loadEmblemImage();
+
+      const W = 1240, H = 1754; // A4 @ 150 DPI
+      const M = 48;
+      const CW = W - M * 2; // 1144
+      const RX = W - M;     // 1192
+      const LX = M;         // 48
+
+      const c = document.createElement('canvas');
+      c.width = W;
+      c.height = H;
+      const ctx = c.getContext('2d');
+
+      // White page background
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, W, H);
+
+      const p = m.personnel;
+      const statusLabel = m.status === 'completed' ? 'مكتملة' : m.status === 'cancelled' ? 'ملغاة' : 'جارية';
+
+      // --- 1. OFFICIAL HEADER BANNER ---
+      ctx.save();
+      ctx.fillStyle = '#14213D';
+      ctx.beginPath();
+      ctx.roundRect(LX, 38, CW, 148, 16);
+      ctx.fill();
+      // Gold accent strip at bottom of header
+      ctx.fillStyle = '#C59B27';
+      ctx.fillRect(LX + 10, 180, CW - 20, 6);
+
+      if (emblem) {
+        ctx.fillStyle = 'rgba(255,255,255,0.10)';
+        ctx.beginPath();
+        ctx.roundRect(LX + 24, 58, 108, 108, 18);
+        ctx.fill();
+        ctx.drawImage(emblem, LX + 32, 66, 92, 92);
+      }
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 34px Amiri, sans-serif';
+      ctx.fillText(`MASAR — لوحة متابعة وتوثيق المهمة`, RX - 28, 56);
+
+      ctx.fillStyle = '#DCE4F0';
+      ctx.font = '20px Amiri, sans-serif';
+      ctx.fillText(`توثيق رسمي ميداني لحركة الدوريات والبلاغات  |  رقم الآلية: ${m.vehicleNumber}`, RX - 28, 104);
+
+      ctx.fillStyle = '#FDE68A';
+      ctx.font = 'bold 17px Amiri, sans-serif';
+      ctx.fillText(`الحالة: ${statusLabel}  •  البريد المستلم المعتمد: ${FIXED_EMAIL}`, RX - 28, 140);
+      ctx.restore();
+
+      // --- 2. TWO-COLUMN EXECUTIVE SUMMARY CARDS ---
+      const cardY = 204, cardH = 258, cardGap = 20, cardW = (CW - cardGap) / 2; // 562 each
+      const drawKvCard = (x, title, rows) => {
+        ctx.save();
+        ctx.fillStyle = '#FFFFFF';
+        ctx.strokeStyle = '#D5DEE9';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(x, cardY, cardW, cardH, 14);
+        ctx.fill();
+        ctx.stroke();
+
+        // Card header strip
+        ctx.fillStyle = '#EEF2F8';
+        ctx.beginPath();
+        ctx.roundRect(x + 1, cardY + 1, cardW - 2, 42, [13, 13, 0, 0]);
+        ctx.fill();
+        ctx.strokeStyle = '#D5DEE9';
+        ctx.beginPath();
+        ctx.moveTo(x, cardY + 43);
+        ctx.lineTo(x + cardW, cardY + 43);
+        ctx.stroke();
+
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#14213D';
+        ctx.font = 'bold 20px Amiri, sans-serif';
+        ctx.fillText(title, x + cardW - 18, cardY + 23);
+
+        rows.forEach(([k, v], idx) => {
+          const ry = cardY + 64 + idx * 38;
+          if (idx > 0) {
+            ctx.strokeStyle = '#EEF2F7';
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(x + 14, ry - 18);
+            ctx.lineTo(x + cardW - 14, ry - 18);
+            ctx.stroke();
+          }
+          ctx.direction = 'rtl';
+          ctx.textAlign = 'right';
+          ctx.fillStyle = '#526071';
+          ctx.font = 'bold 17px Amiri, sans-serif';
+          ctx.fillText(k, x + cardW - 18, ry);
+
+          ctx.textAlign = 'left';
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 17px Amiri, sans-serif';
+          ctx.fillText(String(v), x + 18, ry);
+        });
+        ctx.restore();
+      };
+
+      drawKvCard(LX + cardW + cardGap, 'بيانات الآلية والمنفّذ', [
+        ['رقم الآلية', m.vehicleNumber],
+        ['نوع الآلية', m.vehicleType],
+        ['المنفّذ', p ? `${p.rank} / ${p.fullName}` : 'غير متوفر'],
+        ['الرقم التعريفي', p ? p.personnelId : 'غير متوفر'],
+        ['وقت مسح البطاقة', formatDateTime(m.scannedAt)]
+      ]);
+
+      drawKvCard(LX, 'مؤشرات الزمن والمسافة', [
+        ['المدة الكلية للمهمة', formatDurationMs(metrics.totalDuration)],
+        ['مدة الذهاب / البقاء', `${formatDurationMs(metrics.outboundDuration)}  |  ${formatDurationMs(metrics.stayDuration)}`],
+        ['مدة العودة', formatDurationMs(metrics.returnDuration)],
+        ['المسافة على الطريق', formatDistance(m.totalRoadMeters || metrics.totalStraight)],
+        ['مسافة خط مستقيم', formatDistance(metrics.totalStraight)]
+      ]);
+
+      // --- 3. STREETS & LANDMARKS ROUTE MAP ---
+      ctx.save();
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#14213D';
+      ctx.font = 'bold 22px Amiri, sans-serif';
+      ctx.fillText('خريطة مسار المركبة (الشوارع والمعالم الفعلية)', RX, 480);
+
+      const mapBoxY = 514, mapBoxH = 582;
+      ctx.fillStyle = '#EBF0F6';
+      ctx.strokeStyle = '#C7D2E0';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.roundRect(LX, mapBoxY, CW, mapBoxH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      const mapCanvas = document.getElementById('reportMapCanvas');
+      if (mapCanvas && mapCanvas.width > 0 && mapCanvas.height > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.roundRect(LX + 2, mapBoxY + 2, CW - 4, mapBoxH - 4, 12);
+        ctx.clip();
+        ctx.drawImage(mapCanvas, LX + 2, mapBoxY + 2, CW - 4, mapBoxH - 4);
+        ctx.restore();
+      }
+
+      const mapNoteEl = document.getElementById('reportMapSourceText');
+      const mapNoteTxt = mapNoteEl ? mapNoteEl.textContent : 'خريطة الشوارع والمعالم الحية';
+      ctx.font = '15px Amiri, sans-serif';
+      ctx.fillStyle = '#526071';
+      ctx.textAlign = 'right';
+      ctx.fillText(mapNoteTxt, RX, mapBoxY + mapBoxH + 6);
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.fillText('© OpenStreetMap / Esri', LX, mapBoxY + mapBoxH + 6);
+      ctx.restore();
+
+      // --- 4. FOUR-STAGE GPS EVENTS TABLE ---
+      const tblTitleY = 1126;
+      ctx.save();
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#14213D';
+      ctx.font = 'bold 22px Amiri, sans-serif';
+      ctx.fillText('سجل المراحل الأربعة وإحداثيات الموقع (GPS)', RX, tblTitleY);
+
+      const tblY = 1160, headerH = 44, rowH = 45;
+      const cols = [
+        { label: 'المرحلة', xRight: RX, w: 250, align: 'right' },
+        { label: 'التاريخ والوقت', xRight: RX - 250, w: 330, align: 'right' },
+        { label: 'الإحداثيات (GPS)', xRight: RX - 580, w: 394, align: 'center', mono: true },
+        { label: 'الدقة', xRight: RX - 974, w: 170, align: 'center' }
+      ];
+
+      ctx.fillStyle = '#14213D';
+      ctx.beginPath();
+      ctx.roundRect(LX, tblY, CW, headerH, [10, 10, 0, 0]);
+      ctx.fill();
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = 'bold 18px Amiri, sans-serif';
+      ctx.textBaseline = 'middle';
+      cols.forEach(col => {
+        ctx.direction = 'rtl';
+        if (col.align === 'center') {
+          ctx.textAlign = 'center';
+          ctx.fillText(col.label, col.xRight - col.w / 2, tblY + headerH / 2);
+        } else {
+          ctx.textAlign = 'right';
+          ctx.fillText(col.label, col.xRight - 14, tblY + headerH / 2);
+        }
+      });
+
+      const eventsByType = Object.fromEntries((m.events || []).map(ev => [ev.eventType, ev]));
+      STAGES.forEach((st, idx) => {
+        const ev = eventsByType[st.key];
+        const ry = tblY + headerH + idx * rowH;
+        ctx.fillStyle = idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC';
+        ctx.fillRect(LX, ry, CW, rowH);
+        ctx.strokeStyle = '#DCE3EC';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(LX, ry, CW, rowH);
+
+        const cells = [
+          `${idx + 1}. ${st.label}`,
+          ev ? formatDateTime(ev.recordedAt) : 'غير مسجل',
+          ev ? `${ev.latitude.toFixed(6)}, ${ev.longitude.toFixed(6)}` : '—',
+          ev ? `${ev.accuracyMeters.toFixed(1)} متر` : '—'
+        ];
+
+        cols.forEach((col, cIdx) => {
+          ctx.fillStyle = cIdx === 0 ? '#14213D' : '#1F2937';
+          if (col.mono) {
+            ctx.direction = 'ltr';
+            ctx.font = '600 16px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(cells[cIdx], col.xRight - col.w / 2, ry + rowH / 2);
+          } else {
+            ctx.direction = 'rtl';
+            ctx.font = cIdx === 0 ? 'bold 17px Amiri, sans-serif' : '17px Amiri, sans-serif';
+            if (col.align === 'center') {
+              ctx.textAlign = 'center';
+              ctx.fillText(cells[cIdx], col.xRight - col.w / 2, ry + rowH / 2);
+            } else {
+              ctx.textAlign = 'right';
+              ctx.fillText(cells[cIdx], col.xRight - 14, ry + rowH / 2);
+            }
+          }
+        });
+      });
+      ctx.restore();
+
+      // --- 5. NOTES BOX ---
+      const notesY = tblY + headerH + STAGES.length * rowH + 18; // ~1392
+      const notesH = 92;
+      ctx.save();
+      ctx.fillStyle = '#FBFBFD';
+      ctx.strokeStyle = '#D5DEE9';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(LX, notesY, CW, notesH, 12);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#14213D';
+      ctx.font = 'bold 18px Amiri, sans-serif';
+      const noteText = m.notes ? m.notes : (m.cancelReason ? `سبب الإلغاء: ${m.cancelReason}` : 'لا توجد ملاحظات إضافية مسجلة.');
+      ctx.fillText('الملاحظات الميدانية:', RX - 18, notesY + 12);
+      ctx.fillStyle = '#334155';
+      ctx.font = '17px Amiri, sans-serif';
+      const wrapped = wrapCanvasText(ctx, noteText, CW - 36, 2);
+      wrapped.forEach((line, i) => {
+        ctx.fillText(line, RX - 18, notesY + 40 + i * 24);
+      });
+      ctx.restore();
+
+      // --- 6. SHA-256 VERIFICATION SEAL & FOOTER ---
+      const sealY = notesY + notesH + 18; // ~1502
+      const sealH = 198;
+      ctx.save();
+      ctx.fillStyle = '#F3F5F8';
+      ctx.strokeStyle = '#8C1D2C';
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.roundRect(LX, sealY, CW, sealH, 14);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'top';
+      ctx.fillStyle = '#8C1D2C';
+      ctx.font = 'bold 21px Amiri, sans-serif';
+      ctx.fillText('ختم التوثيق الرقمي والتحقق من سلامة السجل (SHA-256)', RX - 20, sealY + 16);
+
+      ctx.direction = 'ltr';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#1F2937';
+      ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+      ctx.fillText(`Mission UUID : ${m.id}`, LX + 20, sealY + 58);
+      ctx.fillText(`SHA-256 Hash : ${m.finalHash || 'PENDING'}`, LX + 20, sealY + 86);
+      ctx.fillText(`Official Mail: ${FIXED_EMAIL}   |   UTC: ${new Date().toISOString().replace('T', ' ').slice(0, 19)}`, LX + 20, sealY + 114);
+
+      ctx.strokeStyle = '#D5DEE9';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(LX + 20, sealY + 148);
+      ctx.lineTo(RX - 20, sealY + 148);
+      ctx.stroke();
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#526071';
+      ctx.font = 'bold 17px Amiri, sans-serif';
+      ctx.fillText('تطبيق MASAR — توثيق مسار تحركات الدوريات والبلاغات  •  حقوق التطوير: Hani Al-Qadiri (هاني القديري)', W / 2, sealY + 160);
+      ctx.restore();
+
+      const safeVehicle = String(m.vehicleNumber || 'Mission').replace(/[^a-zA-Z0-9\u0600-\u06FF_-]+/g, '_');
+      const stamp = new Date(m.completedAt || Date.now()).toISOString().slice(0, 16).replace(/[:T]/g, '-');
+      const fileName = `MASAR_Mission_${safeVehicle}_${stamp}.pdf`;
+
+      const jsPDFCtor = window.jspdf && window.jspdf.jsPDF;
+      if (!jsPDFCtor) return null;
+
+      const doc = new jsPDFCtor({ orientation: 'p', unit: 'mm', format: 'a4', compress: true });
+      const pageDataUrl = c.toDataURL('image/jpeg', 0.92);
+      doc.addImage(pageDataUrl, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+      const pdfBlob = doc.output('blob');
+      return new File([pdfBlob], fileName, { type: 'application/pdf' });
+    }
+
+    function downloadBlobFile(file) {
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = file.name || 'MASAR_Mission_Report.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+    }
+
+    async function ensureCurrentReportPdf(m) {
+      if (currentReportPdfFile && currentReportPdfMissionId === m.id) {
+        return currentReportPdfFile;
+      }
+      currentReportPdfFile = await buildMissionPdfFile(m, computeMetrics(m));
+      currentReportPdfMissionId = m.id;
+      return currentReportPdfFile;
+    }
+
+    async function downloadCurrentReportPdf() {
+      const m = state.missions.find(x => x.id === viewingMissionId);
+      if (!m) return;
+      const pdfFile = await ensureCurrentReportPdf(m);
+      if (!pdfFile) {
+        window.print();
+        return;
+      }
+      downloadBlobFile(pdfFile);
+      toast('تم تنزيل ملف لوحة المهمة (PDF) بنجاح', 'success');
+    }
+
+    function openDirectMailto() {
+      const m = state.missions.find(x => x.id === viewingMissionId);
+      if (!m) return;
+      const { subject, body } = buildDetailedEmailReport(m, computeMetrics(m));
+      window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    }
+
+    function showAutoEmailReadyBanner(customSub) {
+      const banner = document.getElementById('autoEmailBanner');
+      const sub = document.getElementById('autoEmailBannerSub');
+      if (sub && customSub) sub.textContent = customSub;
+      if (banner) banner.classList.add('visible');
+    }
+
+    async function sendCurrentReportEmail(isAuto = false) {
+      const m = state.missions.find(x => x.id === viewingMissionId);
+      if (!m) return;
+      const metrics = computeMetrics(m);
+      const { subject, body } = buildDetailedEmailReport(m, metrics);
+
+      // Use already-built PDF synchronously when available so iOS Safari keeps the user gesture intact!
+      let pdfFile = (currentReportPdfFile && currentReportPdfMissionId === m.id)
+        ? currentReportPdfFile
+        : null;
+      if (!pdfFile) {
+        try { pdfFile = await ensureCurrentReportPdf(m); } catch (_) {}
+      }
+
+      const canSharePdf = !!(
+        pdfFile &&
+        navigator.share &&
+        typeof navigator.canShare === 'function' &&
+        navigator.canShare({ files: [pdfFile] })
+      );
+
+      if (canSharePdf) {
+        try {
+          await navigator.share({
+            files: [pdfFile],
+            title: subject,
+            text: `إلى: ${FIXED_EMAIL}\n\n${body}`
+          });
+          m.sendStatus = 'sent';
+          m.sentAt = new Date().toISOString();
+          saveState();
+          renderHistory();
+          const autoBanner = document.getElementById('autoEmailBanner');
+          if (autoBanner) autoBanner.classList.remove('visible');
+          document.getElementById('markSentBtn').style.display = 'none';
+          toast('تم إرسال/مشاركة ملف لوحة المهمة (PDF) والتقرير المفصل بنجاح', 'success');
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') {
+            showAutoEmailReadyBanner(`تم تجهيز ملف لوحة المهمة (${pdfFile.name}) والتقرير المفصل. يمكنك إعادة الإرسال في أي وقت إلى ${FIXED_EMAIL}.`);
+            return;
+          }
+          if (isAuto) {
+            // Safari requires a fresh direct tap after async GPS/map work to launch Share Sheet with PDF file
+            showAutoEmailReadyBanner(`انتهت المهمة وتم تجهيز ملف لوحة المهمة (${pdfFile.name}) والتقرير المفصل. اضغط الزر أدناه للإرسال الفوري بالبريد إلى ${FIXED_EMAIL}.`);
+            return;
+          }
+        }
+      }
+
+      // Auto-triggered on a browser without native file sharing (e.g., desktop): show instant send banner
+      if (isAuto) {
+        showAutoEmailReadyBanner(`تم إنشاء ملف لوحة المهمة (${pdfFile ? pdfFile.name : 'PDF'}) والتقرير المفصل. اضغط الزر أدناه لتنزيل ملف الـ PDF وفتح البريد مباشرةً إلى ${FIXED_EMAIL}.`);
+        return;
+      }
+
+      // Manual tap on browser without file share: download the real PDF + open mailto with detailed report
+      if (pdfFile) {
+        downloadBlobFile(pdfFile);
+        toast('تم تنزيل ملف PDF وفتح البريد بالتقرير المفصل — أرفق الملف واضغط إرسال', 'success');
+      }
+      window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
     }
 
     function markCurrentReportSent() {
@@ -2153,7 +2736,7 @@
       saveState();
       openReportModal(m.id);
       renderHistory();
-      toast('تم إرسال التقرير بنجاح', 'success');
+      toast('تم تأكيد إرسال التقرير بنجاح', 'success');
     }
 
     // --- HISTORY ---

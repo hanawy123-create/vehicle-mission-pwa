@@ -1,4 +1,4 @@
-const CACHE_NAME = 'vehicle-mission-pwa-v8';
+const CACHE_NAME = 'vehicle-mission-pwa-v9';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,8 @@ const ASSETS = [
   './assets/Amiri-Regular.ttf',
   './assets/Amiri-Bold.ttf',
   './assets/qrcode.js',
-  './assets/jsQR.js'
+  './assets/jsQR.js',
+  './assets/jspdf.umd.min.js'
 ];
 
 self.addEventListener('install', (event) => {
