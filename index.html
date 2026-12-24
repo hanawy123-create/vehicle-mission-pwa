@@ -1027,7 +1027,7 @@
             hanawy123@gmail.com
           </div>
           <p style="margin:8px 0 0; font-size:12.5px; color:var(--muted);">
-            تُرسل التقارير مباشرة عبر تطبيق البريد في الآيفون والآيباد دون تخزين أي كلمة مرور بريد داخل التطبيق.
+            تُرسل التقارير والإشعارات مباشرة عبر <strong>تطبيق Gmail</strong> في الآيفون والآيباد دون تخزين أي كلمة مرور بريد داخل التطبيق.
           </p>
         </div>
 
@@ -1118,13 +1118,13 @@
         <button class="btn btn-ghost btn-sm" onclick="closeModal('cancelModal')">رجوع</button>
       </div>
       <p style="font-size:13.5px; color:var(--muted); margin-top:0;">
-        يرجى كتابة سبب الإلغاء لتوثيقه في السجل وإرسال إشعار الإلغاء مباشرة بالبريد إلى <strong>hanawy123@gmail.com</strong>. لا يمكن التراجع بعد الإلغاء.
+        يرجى كتابة سبب الإلغاء لتوثيقه في السجل وإرسال إشعار الإلغاء مباشرة عبر <strong>Gmail</strong> إلى <strong>hanawy123@gmail.com</strong>. لا يمكن التراجع بعد الإلغاء.
       </p>
       <div class="field">
         <label for="cancelReasonInput">سبب الإلغاء</label>
         <textarea id="cancelReasonInput" rows="2" placeholder="اكتب سبباً واضحاً..."></textarea>
       </div>
-      <button class="btn btn-danger btn-block" onclick="confirmCancelMission()">تأكيد الإلغاء وإرسال الإشعار بالبريد</button>
+      <button class="btn btn-danger btn-block" onclick="confirmCancelMission()">تأكيد الإلغاء وإرسال الإشعار عبر Gmail</button>
     </div>
   </div>
 
@@ -1136,13 +1136,18 @@
         <button class="btn btn-ghost btn-sm" onclick="closeModal('reportModal')">إغلاق</button>
       </div>
       <div id="autoEmailBanner" class="auto-email-banner no-print">
-        <div class="auto-email-banner-title">✅ لوحة المهمة (PDF) والتقرير المفصل جاهزان للإرسال</div>
+        <div class="auto-email-banner-title">✅ لوحة المهمة (PDF) والتقرير المفصل جاهزان للإرسال عبر Gmail</div>
         <div id="autoEmailBannerSub" class="auto-email-banner-sub">
-          اضغط الزر أدناه لفتح البريد مباشرةً مع إرفاق ملف لوحة المهمة (PDF) والتقرير المفصل إلى hanawy123@gmail.com.
+          اضغط الزر أدناه واختر <strong>Gmail</strong> لإرسال ملف لوحة المهمة (PDF) والتقرير المفصل إلى hanawy123@gmail.com.
         </div>
-        <button class="btn btn-primary btn-block" onclick="sendCurrentReportEmail(false)">
-          ✉️ إرسال لوحة المهمة (PDF) + التقرير المفصل الآن
-        </button>
+        <div class="btn-stack" style="gap:8px;">
+          <button class="btn btn-primary btn-block" onclick="sendCurrentReportEmail(false)">
+            ✉️ إرسال لوحة المهمة (PDF) + التقرير عبر Gmail
+          </button>
+          <button class="btn btn-ghost btn-block btn-sm" style="background:rgba(255,255,255,0.14); color:#fff; border:1px solid rgba(255,255,255,0.28);" onclick="openCurrentReportInGmail()">
+            📧 فتح تطبيق Gmail مباشرةً بالتقرير المفصل
+          </button>
+        </div>
       </div>
       <div id="reportPrintableBody"></div>
     </div>
@@ -1905,12 +1910,10 @@
       document.getElementById('missionNotes').value = '';
       closeModal('cancelModal');
       renderMission();
-      toast('تم إلغاء المهمة وجارٍ فتح البريد لإرسال إشعار الإلغاء...', 'success');
+      toast('تم إلغاء المهمة وجارٍ فتح تطبيق Gmail لإرسال إشعار الإلغاء...', 'success');
 
       const { subject, body } = buildCancellationEmailReport(m);
-      const mailtoUrl = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      window.__lastCancelMailtoUrl = mailtoUrl;
-      window.location.href = mailtoUrl;
+      openInGmail(subject, body);
     }
 
     // --- REPORT MODAL & ROUTE CANVAS ---
@@ -2941,11 +2944,39 @@
       toast('تم تنزيل ملف لوحة المهمة (PDF) بنجاح', 'success');
     }
 
-    function openDirectMailto() {
+    function isAppleMobileDevice() {
+      const ua = navigator.userAgent || '';
+      return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1);
+    }
+
+    function openInGmail(subject, body) {
+      const gmailAppUrl = `googlegmail:///co?to=${encodeURIComponent(FIXED_EMAIL)}&subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      const gmailWebUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(FIXED_EMAIL)}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      window.__lastGmailAppUrl = gmailAppUrl;
+      window.__lastGmailWebUrl = gmailWebUrl;
+
+      if (isAppleMobileDevice()) {
+        window.__lastGmailLaunchedUrl = gmailAppUrl;
+        // Launch native Gmail app on iPhone / iPad; fallback to Gmail Web if Gmail app isn't installed
+        const startedAt = Date.now();
+        window.location.href = gmailAppUrl;
+        setTimeout(() => {
+          if (document.visibilityState === 'visible' && (Date.now() - startedAt) < 2200) {
+            window.open(gmailWebUrl, '_blank') || (window.location.href = gmailWebUrl);
+          }
+        }, 1500);
+      } else {
+        window.__lastGmailLaunchedUrl = gmailWebUrl;
+        const win = window.open(gmailWebUrl, '_blank');
+        if (!win) window.location.href = gmailWebUrl;
+      }
+    }
+
+    function openCurrentReportInGmail() {
       const m = state.missions.find(x => x.id === viewingMissionId);
       if (!m) return;
       const { subject, body } = buildDetailedEmailReport(m, computeMetrics(m));
-      window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      openInGmail(subject, body);
     }
 
     function showAutoEmailReadyBanner(customSub) {
@@ -2960,6 +2991,13 @@
       if (!m) return;
       const metrics = computeMetrics(m);
       const { subject, body } = buildDetailedEmailReport(m, metrics);
+
+      // Copy recipient address silently for 1-tap paste in Gmail iOS Share Sheet if needed
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(FIXED_EMAIL).catch(() => {});
+        }
+      } catch (_) {}
 
       // Use already-built PDF synchronously when available so iOS Safari keeps the user gesture intact!
       let pdfFile = (currentReportPdfFile && currentReportPdfMissionId === m.id)
@@ -2989,33 +3027,33 @@
           renderHistory();
           const autoBanner = document.getElementById('autoEmailBanner');
           if (autoBanner) autoBanner.classList.remove('visible');
-          toast('تم إرسال/مشاركة ملف لوحة المهمة (PDF) والتقرير المفصل بنجاح', 'success');
+          toast('تم إرسال/مشاركة ملف لوحة المهمة (PDF) والتقرير المفصل عبر Gmail بنجاح', 'success');
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') {
-            showAutoEmailReadyBanner(`تم تجهيز ملف لوحة المهمة (${pdfFile.name}) والتقرير المفصل. يمكنك إعادة الإرسال في أي وقت إلى ${FIXED_EMAIL}.`);
+            showAutoEmailReadyBanner(`تم تجهيز ملف لوحة المهمة (${pdfFile.name}) والتقرير المفصل. اختر Gmail للإرسال إلى ${FIXED_EMAIL}.`);
             return;
           }
           if (isAuto) {
             // Safari requires a fresh direct tap after async GPS/map work to launch Share Sheet with PDF file
-            showAutoEmailReadyBanner(`انتهت المهمة وتم تجهيز ملف لوحة المهمة (${pdfFile.name}) والتقرير المفصل. اضغط الزر أدناه للإرسال الفوري بالبريد إلى ${FIXED_EMAIL}.`);
+            showAutoEmailReadyBanner(`انتهت المهمة وجُهّز ملف الـ PDF (${pdfFile.name}) والتقرير المفصل. اضغط أدناه واختر Gmail للإرسال إلى ${FIXED_EMAIL} (أو افتح Gmail مباشرةً).`);
             return;
           }
         }
       }
 
-      // Auto-triggered on a browser without native file sharing (e.g., desktop): show instant send banner
+      // Auto-triggered on a browser without native file sharing (e.g., desktop): show instant Gmail send banner
       if (isAuto) {
-        showAutoEmailReadyBanner(`تم إنشاء ملف لوحة المهمة (${pdfFile ? pdfFile.name : 'PDF'}) والتقرير المفصل. اضغط الزر أدناه لتنزيل ملف الـ PDF وفتح البريد مباشرةً إلى ${FIXED_EMAIL}.`);
+        showAutoEmailReadyBanner(`تم إنشاء ملف لوحة المهمة (${pdfFile ? pdfFile.name : 'PDF'}) والتقرير المفصل. اضغط أدناه لتنزيل الـ PDF وفتح Gmail مباشرةً إلى ${FIXED_EMAIL}.`);
         return;
       }
 
-      // Manual tap on browser without file share: download the real PDF + open mailto with detailed report
+      // Manual tap on browser without file share: download the real PDF + open Gmail with detailed report
       if (pdfFile) {
         downloadBlobFile(pdfFile);
-        toast('تم تنزيل ملف PDF وفتح البريد بالتقرير المفصل — أرفق الملف واضغط إرسال', 'success');
+        toast('تم تنزيل ملف PDF وفتح Gmail بالتقرير المفصل — أرفق الملف واضغط إرسال', 'success');
       }
-      window.location.href = `mailto:${FIXED_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+      openInGmail(subject, body);
     }
 
     function markCurrentReportSent() {
